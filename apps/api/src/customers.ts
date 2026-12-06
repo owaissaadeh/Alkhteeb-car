@@ -2,7 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
 import { waLink, normDigits } from "./util.js";
-import { customerBalance } from "./accounting.js";
+import { customerBalance, r3 } from "./accounting.js";
+import { num } from "./util.js";
 
 export const customersRouter = Router();
 
@@ -68,6 +69,31 @@ customersRouter.get("/", async (req, res) => {
 });
 
 // ملف العميل: سياراته + رصيده (فواتير - دفعات)
+// كشف حساب العميل: فواتير (مدين) ودفعات ومرتجعات (دائن) برصيد جارٍ، مع رصيد افتتاحي قبل بداية الفترة
+customersRouter.get("/:id/statement", async (req, res) => {
+  const id = Number(req.params.id);
+  const c = await prisma.customer.findUnique({ where: { id } });
+  if (!c) return res.status(404).json({ error: "غير موجود" });
+  const from = req.query.from ? new Date(String(req.query.from)) : new Date(0);
+  const to = req.query.to ? new Date(String(req.query.to) + "T23:59:59.999") : new Date();
+  const [inv, pay, cn] = await Promise.all([
+    prisma.invoice.findMany({ where: { customerId: id }, select: { id: true, issuedAt: true, total: true } }),
+    prisma.payment.findMany({ where: { customerId: id }, select: { id: true, paidAt: true, amount: true, method: true, note: true } }),
+    prisma.creditNote.findMany({ where: { customerId: id }, select: { id: true, issuedAt: true, total: true } }),
+  ]);
+  const all = [
+    ...inv.map((i) => ({ at: i.issuedAt, type: "فاتورة", ref: `#${i.id}`, debit: num(i.total), credit: 0 })),
+    ...pay.map((p) => ({ at: p.paidAt, type: "دفعة", ref: p.note ?? p.method, debit: 0, credit: num(p.amount) })),
+    ...cn.map((n) => ({ at: n.issuedAt, type: "مرتجع", ref: `إشعار دائن #${n.id}`, debit: 0, credit: num(n.total) })),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
+  let bal = num(c.openingBalance);
+  for (const r of all) if (r.at < from) bal = r3(bal + r.debit - r.credit);
+  const opening = bal;
+  const rows = all.filter((r) => r.at >= from && r.at <= to).map((r) => ({ ...r, balance: (bal = r3(bal + r.debit - r.credit)) }));
+  const whatsapp = bal > 0.0005 ? waLink(c.name, c.phone, bal) : null;
+  res.json({ customer: { id: c.id, name: c.name, phone: c.phone }, opening, rows, balance: bal, whatsapp });
+});
+
 customersRouter.get("/:id", async (req, res) => {
   const id = Number(req.params.id);
   const c = await prisma.customer.findUnique({

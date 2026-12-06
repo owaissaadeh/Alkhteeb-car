@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "./db.js";
 import { num } from "./util.js";
-import { customerBalance } from "./accounting.js";
+import { customerBalance, agingFor, creditNotesInRange, r3 } from "./accounting.js";
 import { getSetting } from "./settings.js";
 
 export const reportsRouter = Router();
@@ -47,8 +47,12 @@ reportsRouter.get("/dashboard", async (req, res) => {
   // شراء القطع أصل مخزني: تكلفته تدخل الأرباح عند استعمال القطعة (partsCost) فلا تُحسب مصروفاً هنا
   const STOCK_PURCHASE = "مشتريات قطع";
   const opEx = expenses.filter((e) => e.category !== STOCK_PURCHASE);
+  const cns = await creditNotesInRange(from, new Date(to.getTime() + 1));
+  const returnsSub = cns.reduce((a, c) => a + c.subtotal, 0);
+  sales -= returnsSub; partsCost -= cns.reduce((a, c) => a + c.partsCostBack, 0);
+  const supPaid = await prisma.supplierPayment.aggregate({ where: { paidAt: { gte: from, lte: to } }, _sum: { amount: true } });
   const expTotal = opEx.reduce((s, e) => s + num(e.amount), 0);
-  const stockPurchases = expenses.filter((e) => e.category === STOCK_PURCHASE).reduce((s, e) => s + num(e.amount), 0);
+  const stockPurchases = expenses.filter((e) => e.category === STOCK_PURCHASE).reduce((s, e) => s + num(e.amount), 0) + num(supPaid._sum.amount);
   const expByCat: Record<string, number> = {};
   for (const e of opEx) expByCat[e.category] = (expByCat[e.category] ?? 0) + num(e.amount);
   const grossProfit = sales - partsCost - laborCost;
@@ -59,7 +63,7 @@ reportsRouter.get("/dashboard", async (req, res) => {
 
   res.json({
     period: { from, to },
-    kpi: { sales, collected: num(payments._sum.amount), partsCost, laborCost, grossProfit, expenses: expTotal, netProfit: grossProfit - expTotal, receivables, openOrders, customers, vehicles, stockPurchases },
+    kpi: { sales, collected: num(payments._sum.amount), partsCost, laborCost, grossProfit, expenses: expTotal, netProfit: grossProfit - expTotal, receivables, openOrders, customers, vehicles, stockPurchases, returns: returnsSub },
     stockValue: parts.reduce((s, p) => s + p.qty * num(p.costPrice), 0),
     lowStock: parts.filter((p) => p.qty <= p.minQty).map((p) => ({ id: p.id, name: p.name, qty: p.qty, minQty: p.minQty })),
     ordersByStatus: wos,
@@ -95,6 +99,7 @@ reportsRouter.get("/overview", async (req, res) => {
     const n = daysIn(r);
     const sales = Array(n).fill(0), count = Array(n).fill(0), custs = new Set<number>();
     for (const i of inv) { const d = i.issuedAt.getDate() - 1; sales[d] += num(i.total) - num(i.tax); count[d]++; custs.add(i.workOrder.vehicle.customerId); }
+    for (const cn of await creditNotesInRange(r.from, r.to)) sales[cn.issuedAt.getDate() - 1] -= cn.subtotal;
     const total = sales.reduce((a, b) => a + b, 0), cnt = count.reduce((a, b) => a + b, 0);
     return { sales, ticket: sales.map((s, i) => (count[i] ? s / count[i] : 0)), total, invoices: cnt, avgTicket: cnt ? total / cnt : 0, customersServed: custs.size };
   };
@@ -110,5 +115,39 @@ reportsRouter.get("/overview", async (req, res) => {
     current: c, previous: p,
     growth: { sales: pct(c.total, p.total), ticket: pct(c.avgTicket, p.avgTicket), newCustomers: pct(newCur, newPrev), customersServed: pct(c.customersServed, p.customersServed) },
     newCustomers: newCur, targetProgress: Number(target) > 0 ? c.total / Number(target) : 0,
+  });
+});
+
+// أعمار الذمم: لكل عميل عليه رصيد، وإجمالي الشرائح
+reportsRouter.get("/aging", async (_q, res) => {
+  const customers = await prisma.customer.findMany({ select: { id: true, name: true, phone: true } });
+  const rows = [];
+  const tot = { carried: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90: 0, total: 0 };
+  for (const c of customers) {
+    const a = await agingFor(c.id);
+    if (a.total <= 0.0005) continue;
+    rows.push({ ...c, ...a });
+    for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] = r3(tot[k] + a[k]);
+  }
+  res.json({ asOf: new Date(), rows: rows.sort((a, b) => b.total - a.total), totals: tot });
+});
+
+// تقرير ضريبة المبيعات (مخرجات) ناقص إشعارات الدائن. ضريبة المدخلات غير مسجّلة في النظام حالياً.
+reportsRouter.get("/vat", async (req, res) => {
+  const { from, to } = range(req.query);
+  const [invs, cns] = await Promise.all([
+    prisma.invoice.findMany({ where: { issuedAt: { gte: from, lte: to } }, select: { id: true, issuedAt: true, total: true, tax: true, customer: { select: { name: true } } }, orderBy: { issuedAt: "asc" } }),
+    creditNotesInRange(from, new Date(to.getTime() + 1)),
+  ]);
+  const taxable = invs.filter((i) => num(i.tax) > 0), zero = invs.filter((i) => num(i.tax) <= 0);
+  const sum = (a: number[]) => r3(a.reduce((x, y) => x + y, 0));
+  const taxableSales = sum(taxable.map((i) => num(i.total) - num(i.tax))), zeroSales = sum(zero.map((i) => num(i.total)));
+  const outputTax = sum(invs.map((i) => num(i.tax))), cnTax = sum(cns.map((c) => c.tax)), cnBase = sum(cns.map((c) => c.subtotal));
+  res.json({
+    period: { from, to }, invoices: invs.length, creditNotes: cns.length,
+    taxableSales, zeroRatedSales: zeroSales, outputTax, creditNoteBase: cnBase, creditNoteTax: cnTax,
+    netTaxableSales: r3(taxableSales - cnBase), netOutputTax: r3(outputTax - cnTax),
+    rows: invs.map((i) => ({ id: i.id, issuedAt: i.issuedAt, customer: i.customer.name, base: r3(num(i.total) - num(i.tax)), tax: num(i.tax), total: num(i.total) })),
+    note: "ضريبة المدخلات (مشتريات) غير مسجّلة في النظام؛ الرقم أعلاه ضريبة المخرجات الصافية فقط.",
   });
 });

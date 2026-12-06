@@ -18,6 +18,8 @@ import Expenses from "./pages/Expenses";
 import Purchasing from "./pages/Purchasing";
 import Users from "./pages/Users";
 import Receipt from "./pages/Receipt";
+import Accounting from "./pages/Accounting";
+import Statement from "./pages/Statement";
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
@@ -27,6 +29,8 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/" element={<Dashboard />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/customers/:id" element={<CustomerFile />} />
+        <Route path="/customers/:id/statement" element={<Statement />} />
+        <Route path="/accounting" element={<Accounting />} />
         <Route path="/work-orders/new" element={<NewWorkOrder />} />
         <Route path="/work-orders/:id" element={<WorkOrder />} />
         <Route path="/receipts/:id" element={<Receipt />} />

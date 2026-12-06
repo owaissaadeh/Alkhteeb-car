@@ -17,7 +17,8 @@ export default function CustomerFile() {
     </div>
     <div className="bar">
       {c.whatsapp && <a className="btn wa" href={c.whatsapp} target="_blank" rel="noreferrer">إرسال تذكير واتساب</a>}
-      <Link className="btn y" to="/work-orders/new">استقبال سيارة</Link>
+      <Link className="btn y" to="/reception">استقبال سيارة</Link>
+      <Link className="btn g" to={`/customers/${c.id}/statement`}>كشف حساب</Link>
     </div>
     <div className="card"><h3>السيارات وسجل الصيانة</h3>
       {c.vehicles.map((v: any) => <div key={v.id} style={{ marginBottom: 12 }}>

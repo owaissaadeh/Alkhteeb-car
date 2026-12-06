@@ -70,12 +70,12 @@ export default function Dashboard() {
 }
 
 function Finance({ month }: { month: string }) {
-  const [d, setD] = useState<any>(null); const [debtors, setDebtors] = useState<any[]>([]); const [rem, setRem] = useState<any[]>([]);
+  const [d, setD] = useState<any>(null); const [debtors, setDebtors] = useState<any[]>([]); const [rem, setRem] = useState<any[]>([]); const [due, setDue] = useState<any[]>([]);
   const [y, m] = month.split("-").map(Number); const from = `${month}-01`; const to = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
-  useEffect(() => { api(`/reports/dashboard?from=${from}&to=${to}`).then(setD); api("/finance/debtors").then(setDebtors); api("/reminders").then(setRem); }, [month]);
+  useEffect(() => { api(`/reports/dashboard?from=${from}&to=${to}`).then(setD); api("/finance/debtors").then(setDebtors); api("/reminders").then(setRem); api("/cheques/due?days=7").then(setDue); }, [month]);
   if (!d) return <div className="empty">جارٍ التحميل…</div>;
   const k = d.kpi;
-  const tiles: [string, string, string][] = [["المبيعات", jod(k.sales), "g"], ["المقبوض", jod(k.collected), ""], ["تكلفة القطع", jod(k.partsCost), "s"], ["تكلفة الأجور", jod(k.laborCost), "s"], ["الربح الإجمالي", jod(k.grossProfit), "g"], ["المصاريف التشغيلية", jod(k.expenses), "y"], ["صافي الربح", jod(k.netProfit), k.netProfit < 0 ? "r" : "g"], ["ذمم العملاء", jod(k.receivables), "r"], ["قيمة المخزون", jod(d.stockValue), "s"], ["مشتريات مخزون (نقد)", jod(k.stockPurchases), "s"], ["أوامر مفتوحة", String(k.openOrders), "y"]];
+  const tiles: [string, string, string][] = [["المبيعات", jod(k.sales), "g"], ["المقبوض", jod(k.collected), ""], ["تكلفة القطع", jod(k.partsCost), "s"], ["تكلفة الأجور", jod(k.laborCost), "s"], ["الربح الإجمالي", jod(k.grossProfit), "g"], ["المصاريف التشغيلية", jod(k.expenses), "y"], ["صافي الربح", jod(k.netProfit), k.netProfit < 0 ? "r" : "g"], ["ذمم العملاء", jod(k.receivables), "r"], ["قيمة المخزون", jod(d.stockValue), "s"], ["مشتريات مخزون (نقد)", jod(k.stockPurchases), "s"], ["مرتجعات المبيعات", jod(k.returns), "y"], ["أوامر مفتوحة", String(k.openOrders), "y"]];
   return (<>
     <div className="grid" style={{ marginBottom: 16 }}>{tiles.map(([t, v, c]) => <div key={t} className={"kpi " + c}><small>{t}</small><b>{v}</b></div>)}</div>
     <div className="grid">
@@ -84,6 +84,8 @@ function Finance({ month }: { month: string }) {
       <div className="card"><h3>المصاريف حسب البند</h3><table><tbody>{Object.entries(d.expensesByCategory).map(([c, v]) => <tr key={c}><td>{c}</td><td>{jod(v as number)}</td></tr>)}</tbody></table></div>
       <div className="card"><h3>تنبيه نقص مخزون</h3>{d.lowStock.length === 0 ? <div className="empty">المخزون كافٍ</div> : <table><tbody>{d.lowStock.map((p: any) => <tr key={p.id}><td>{p.name}</td><td><span className="tag red">{p.qty}</span></td></tr>)}</tbody></table>}</div>
     </div>
+    {due.length > 0 && <div className="card" style={{ marginTop: 16 }}><h3>شيكات مستحقة خلال 7 أيام <Link to="/accounting" onClick={() => localStorage.setItem("acc-tab", "cheques")} style={{ fontSize: 13 }}>إدارة الشيكات</Link></h3>
+      <table><tbody>{due.map((c) => <tr key={c.id}><td>{c.direction === "IN" ? "وارد" : "صادر"}</td><td>{c.customer?.name ?? c.supplier?.name}</td><td dir="ltr" style={{ textAlign: "right" }}>{c.number}</td><td>{new Date(c.dueDate).toLocaleDateString("ar-JO-u-nu-latn")}</td><td>{jod(c.amount)}</td></tr>)}</tbody></table></div>}
     <div className="card" style={{ marginTop: 16 }}><h3>تذكير الصيانة الدورية</h3>{rem.length === 0 ? <div className="empty">لا توجد سيارات مستحقة خلال 14 يوماً</div> :
       <table><thead><tr><th>العميل</th><th>السيارة</th><th>الموعد</th><th></th></tr></thead>
         <tbody>{rem.map((r) => <tr key={r.vehicleId}><td>{r.customer}</td><td>{r.car} <span className="tag gray" dir="ltr">{r.plate}</span></td>

@@ -58,6 +58,8 @@ model Customer {
   payments Payment[]
   invoices Invoice[]
   appointments Appointment[]
+  cheques  Cheque[]
+  creditNotes CreditNote[]
 }
 
 model Vehicle {
@@ -100,11 +102,14 @@ model Employee {
   jobTitle     String           @default("فني")
   isTechnician Boolean          @default(true)
   baseSalary   Decimal          @default(0) @db.Decimal(12, 3)
+  commissionRate Decimal        @default(0) @db.Decimal(5, 2) // % من أجور الأعمال التي نفّذها
   hireDate     DateTime?
   notes        String?
   active       Boolean          @default(true)
   labor        WorkOrderLabor[]
   appointments Appointment[]
+  advances     EmployeeAdvance[]
+  payrolls     Payroll[]
 }
 
 enum AppointmentStatus {
@@ -147,8 +152,12 @@ model Supplier {
   id    Int    @id @default(autoincrement())
   name  String
   phone String?
+  openingBalance Decimal @default(0) @db.Decimal(12, 3) // مستحق للمورد مرحّل
   parts Part[]
   orders PurchaseOrder[]
+  payments SupplierPayment[]
+  returns PurchaseReturn[]
+  cheques Cheque[]
 }
 
 model PurchaseOrder {
@@ -183,6 +192,7 @@ model Part {
   minQty     Int      @default(0)
   moves      StockMovement[]
   usedIn     WorkOrderPart[]
+  returnItems PurchaseReturnItem[]
 }
 
 model StockMovement {
@@ -218,6 +228,7 @@ model Invoice {
   tax         Decimal   @default(0) @db.Decimal(12, 3)
   issuedAt    DateTime  @default(now())
   payments    Payment[]
+  creditNotes CreditNote[]
   // الفوترة الوطنية الأردنية (JoFotara)
   fiscalStatus String   @default("PENDING") // PENDING | SUBMITTED | FAILED
   fiscalUuid   String?
@@ -249,4 +260,126 @@ model Expense {
 model Setting {
   key   String @id
   value String
+}
+
+model EmployeeAdvance {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  amount     Decimal  @db.Decimal(12, 3)
+  remaining  Decimal  @db.Decimal(12, 3)
+  at         DateTime @default(now())
+  note       String?
+}
+
+model Payroll {
+  id               Int       @id @default(autoincrement())
+  employeeId       Int
+  employee         Employee  @relation(fields: [employeeId], references: [id])
+  month            String    // YYYY-MM
+  baseSalary       Decimal   @db.Decimal(12, 3)
+  commission       Decimal   @default(0) @db.Decimal(12, 3)
+  bonus            Decimal   @default(0) @db.Decimal(12, 3)
+  advancesDeducted Decimal   @default(0) @db.Decimal(12, 3)
+  absenceDeduction Decimal   @default(0) @db.Decimal(12, 3)
+  otherDeductions  Decimal   @default(0) @db.Decimal(12, 3)
+  net              Decimal   @db.Decimal(12, 3)
+  note             String?
+  paidAt           DateTime?
+  expenseId        Int?
+  createdAt        DateTime  @default(now())
+
+  @@unique([employeeId, month])
+}
+
+enum ChequeDirection {
+  IN
+  OUT
+}
+
+enum ChequeStatus {
+  PENDING
+  CLEARED
+  BOUNCED
+}
+
+model Cheque {
+  id         Int             @id @default(autoincrement())
+  direction  ChequeDirection
+  number     String
+  bank       String?
+  amount     Decimal         @db.Decimal(12, 3)
+  dueDate    DateTime
+  status     ChequeStatus    @default(PENDING)
+  customerId Int?
+  customer   Customer?       @relation(fields: [customerId], references: [id])
+  supplierId Int?
+  supplier   Supplier?       @relation(fields: [supplierId], references: [id])
+  paymentId  Int?            // الدفعة المنشأة عند الصرف (وارد)
+  supplierPaymentId Int?     // دفعة المورد المنشأة عند الصرف (صادر)
+  note       String?
+  createdAt  DateTime        @default(now())
+
+  @@index([dueDate])
+}
+
+model SupplierPayment {
+  id         Int       @id @default(autoincrement())
+  supplierId Int
+  supplier   Supplier  @relation(fields: [supplierId], references: [id])
+  amount     Decimal   @db.Decimal(12, 3)
+  method     PayMethod @default(CASH)
+  note       String?
+  paidAt     DateTime  @default(now())
+}
+
+model PurchaseReturn {
+  id         Int                  @id @default(autoincrement())
+  supplierId Int
+  supplier   Supplier             @relation(fields: [supplierId], references: [id])
+  total      Decimal              @db.Decimal(12, 3)
+  note       String?
+  at         DateTime             @default(now())
+  items      PurchaseReturnItem[]
+}
+
+model PurchaseReturnItem {
+  id       Int            @id @default(autoincrement())
+  returnId Int
+  ret      PurchaseReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  partId   Int
+  part     Part           @relation(fields: [partId], references: [id])
+  qty      Int
+  unitCost Decimal        @db.Decimal(12, 3)
+}
+
+// إشعار دائن: مرتجع مبيعات جزئي أو كلي على فاتورة
+model CreditNote {
+  id           Int              @id @default(autoincrement())
+  invoiceId    Int
+  invoice      Invoice          @relation(fields: [invoiceId], references: [id])
+  customerId   Int
+  customer     Customer         @relation(fields: [customerId], references: [id])
+  subtotal     Decimal          @db.Decimal(12, 3) // قبل الضريبة وبعد حصة الخصم
+  tax          Decimal          @db.Decimal(12, 3)
+  total        Decimal          @db.Decimal(12, 3)
+  reason       String?
+  issuedAt     DateTime         @default(now())
+  fiscalStatus String           @default("PENDING")
+  fiscalUuid   String?
+  items        CreditNoteItem[]
+
+  @@index([issuedAt])
+}
+
+model CreditNoteItem {
+  id               Int        @id @default(autoincrement())
+  creditNoteId     Int
+  creditNote       CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  kind             String     // PART | LABOR
+  workOrderPartId  Int?
+  laborId          Int?
+  qty              Int        @default(1)
+  amount           Decimal    @db.Decimal(12, 3) // سعر البند المُرتجع قبل الخصم والضريبة
+  restock          Boolean    @default(true)
 }

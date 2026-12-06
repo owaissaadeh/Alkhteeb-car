@@ -13,11 +13,12 @@ const NAV: { to: string; t: string; i: string; roles?: string[] }[] = [
   { to: "/parts", t: "المخزون", i: "box" },
   { to: "/purchasing", t: "المشتريات", i: "truck", roles: ["OWNER", "ACCOUNTANT"] },
   { to: "/expenses", t: "المصاريف", i: "wallet", roles: ["OWNER", "ACCOUNTANT"] },
+  { to: "/accounting", t: "المحاسبة", i: "chart", roles: ["OWNER", "ACCOUNTANT"] },
   { to: "/team", t: "الفريق والموظفون", i: "team", roles: ["OWNER", "ACCOUNTANT"] },
   { to: "/users", t: "المستخدمون", i: "shield", roles: ["OWNER"] },
   { to: "/import", t: "استيراد إكسل", i: "upload", roles: ["OWNER"] },
 ];
-const TITLES: Record<string, string> = { "/": "الرئيسية", "/agenda": "المواعيد", "/reception": "استقبال سيارة", "/customers": "العملاء", "/parts": "المخزون", "/purchasing": "المشتريات", "/expenses": "المصاريف", "/team": "الفريق والموظفون", "/users": "المستخدمون", "/import": "استيراد إكسل", "/work-orders/new": "أمر صيانة جديد" };
+const TITLES: Record<string, string> = { "/": "الرئيسية", "/agenda": "المواعيد", "/reception": "استقبال سيارة", "/customers": "العملاء", "/parts": "المخزون", "/purchasing": "المشتريات", "/expenses": "المصاريف", "/team": "الفريق والموظفون", "/accounting": "المحاسبة", "/users": "المستخدمون", "/import": "استيراد إكسل", "/work-orders/new": "أمر صيانة جديد" };
 
 function GlobalSearch() {
   const [q, setQ] = useState(""); const [res, setRes] = useState<any[]>([]); const [open, setOpen] = useState(false); const nav = useNavigate();
@@ -48,7 +49,7 @@ export default function Shell() {
   const u = me(); const role = u?.role ?? "";
   if (loc.pathname === "/" && !["OWNER", "ACCOUNTANT"].includes(role)) return <Navigate to="/agenda" replace />;
   const initials = (u?.name ?? "؟").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
-  const title = TITLES[loc.pathname] ?? (loc.pathname.startsWith("/customers/") ? "ملف العميل" : loc.pathname.startsWith("/work-orders/") ? "أمر عمل" : loc.pathname.startsWith("/receipts/") ? "سند قبض" : "");
+  const title = TITLES[loc.pathname] ?? (loc.pathname.endsWith("/statement") ? "كشف حساب" : loc.pathname.startsWith("/customers/") ? "ملف العميل" : loc.pathname.startsWith("/work-orders/") ? "أمر عمل" : loc.pathname.startsWith("/receipts/") ? "سند قبض" : "");
   const logout = () => { localStorage.removeItem("token"); localStorage.removeItem("user"); nav("/login"); };
   return (
     <div className={"app" + (collapsed ? " collapsed" : "")}>

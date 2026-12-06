@@ -45,7 +45,7 @@ export default function NewWorkOrder() {
           <div><label>الإجراء</label><input value={l.description} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></div>
           <div><label>الفني</label><select value={l.technicianId} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, technicianId: e.target.value } : x))}><option value="">—</option>{techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
           <div><label>السعر للعميل</label><input type="number" step="0.001" value={l.price} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></div>
-          <div><label>تكلفة الفني علينا</label><input type="number" step="0.001" value={l.cost} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></div>
+          <div><label>تكلفة الفني علينا (اتركها 0 إن كان راتبه/عمولته تُصرف من الرواتب)</label><input type="number" step="0.001" value={l.cost} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></div>
         </div>)}
         <button type="button" className="btn g" onClick={() => setLabor([...labor, { description: "", technicianId: "", price: "", cost: "0" }])}>+ إجراء</button>
       </div>

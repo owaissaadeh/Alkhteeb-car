@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, jod } from "../api";
+import SupplierAccounts from "./SupplierAccounts";
 export default function Purchasing() {
   const [sup, setSup] = useState<any[]>([]); const [orders, setOrders] = useState<any[]>([]); const [parts, setParts] = useState<any[]>([]);
   const [name, setName] = useState(""); const [supplierId, setSupplierId] = useState("");
@@ -12,9 +13,8 @@ export default function Purchasing() {
     try { await api("/purchasing/orders", { body: { supplierId: +supplierId, items: items.filter((i) => i.partId).map((i) => ({ partId: +i.partId, qty: +i.qty, unitCost: +i.unitCost })) } }); setItems([{ partId: "", qty: "1", unitCost: "" }]); load(); }
     catch (x: any) { setErr(x.message); }
   }
-  return (<><h1>المشتريات والموردون</h1>
-    <form className="card bar" onSubmit={async (e) => { e.preventDefault(); await api("/purchasing/suppliers", { body: { name } }); setName(""); load(); }}>
-      <input style={{ maxWidth: 260 }} placeholder="اسم مورد جديد" required value={name} onChange={(e) => setName(e.target.value)} /><button>إضافة مورد</button></form>
+  return (<><h1 className="t">المشتريات والموردون</h1>
+    <SupplierAccounts onChange={() => api("/purchasing/suppliers").then(setSup)} />
     <form className="card" onSubmit={create}><h3>طلبية شراء جديدة</h3>
       <div className="row"><div><label>المورد</label><select required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}><option value="">اختر</option>{sup.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div></div>
       {items.map((it, i) => <div className="row" key={i}>
