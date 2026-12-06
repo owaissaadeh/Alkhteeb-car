@@ -8,6 +8,8 @@ import { inventoryRouter } from "./inventory.js";
 import { reportsRouter } from "./reports.js";
 import { importRouter } from "./import.js";
 import { jofotaraRouter } from "./jofotara.js";
+import { purchasingRouter } from "./purchasing.js";
+import { usersRouter } from "./users.js";
 
 const app = express();
 app.use(cors());
@@ -21,6 +23,8 @@ app.use("/api/finance", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), finan
 app.use("/api/inventory", requireAuth(), inventoryRouter);
 app.use("/api/reports", requireAuth(["OWNER", "ACCOUNTANT"]), reportsRouter);
 app.use("/api/import", requireAuth(["OWNER"]), importRouter);
+app.use("/api/purchasing", requireAuth(["OWNER", "ACCOUNTANT"]), purchasingRouter);
+app.use("/api/users", requireAuth(["OWNER"]), usersRouter);
 app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 
 const port = Number(process.env.PORT ?? 3000);

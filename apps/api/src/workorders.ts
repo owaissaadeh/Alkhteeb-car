@@ -95,3 +95,11 @@ workOrdersRouter.post("/:id/invoice", async (req, res) => {
   await prisma.workOrder.update({ where: { id }, data: { status: "DONE", closedAt: new Date() } });
   res.status(201).json(inv);
 });
+
+// بيانات الفاتورة للطباعة
+workOrdersRouter.get("/:id/invoice", async (req, res) => {
+  const wo = await prisma.workOrder.findUnique({ where: { id: Number(req.params.id) }, include });
+  if (!wo?.invoice) return res.status(404).json({ error: "لا توجد فاتورة" });
+  const { fiscalXml, ...invoice } = wo.invoice;
+  res.json({ invoice, workOrder: wo, shop: { name: process.env.SHOP_NAME ?? "الخطيب كار", taxNumber: process.env.SHOP_TAX_NUMBER ?? "" } });
+});

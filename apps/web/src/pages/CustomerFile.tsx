@@ -22,7 +22,7 @@ export default function CustomerFile() {
     <div className="card"><h3>السيارات وسجل الصيانة</h3>
       {c.vehicles.map((v: any) => <div key={v.id} style={{ marginBottom: 12 }}>
         <b>{v.make} {v.model} {v.year ?? ""}</b> <span className="tag" dir="ltr">{v.plate}</span>
-        <div>{v.workOrders.map((w: any) => <span key={w.id} className="tag" style={{ marginInlineEnd: 6 }}>أمر #{w.id} · {w.status}</span>)}</div>
+        <div>{v.workOrders.map((w: any) => <Link key={w.id} to={`/work-orders/${w.id}`} className="tag" style={{ marginInlineEnd: 6 }}>أمر #{w.id} · {w.status}</Link>)}</div>
       </div>)}
       <form className="row" onSubmit={addCar}>
         <div><label>رقم اللوحة</label><input required value={car.plate} onChange={(e) => setCar({ ...car, plate: e.target.value })} dir="ltr" /></div>

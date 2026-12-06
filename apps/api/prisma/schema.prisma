@@ -113,6 +113,27 @@ model Supplier {
   name  String
   phone String?
   parts Part[]
+  orders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id         Int      @id @default(autoincrement())
+  supplierId Int
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  status     String   @default("ORDERED") // ORDERED | RECEIVED | CANCELLED
+  note       String?
+  createdAt  DateTime @default(now())
+  receivedAt DateTime?
+  items      PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id        Int           @id @default(autoincrement())
+  orderId   Int
+  order     PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partId    Int
+  qty       Int
+  unitCost  Decimal       @db.Decimal(12, 3)
 }
 
 model Part {

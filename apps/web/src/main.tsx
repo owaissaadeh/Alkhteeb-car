@@ -9,10 +9,14 @@ import CustomerFile from "./pages/CustomerFile";
 import NewWorkOrder from "./pages/NewWorkOrder";
 import Parts from "./pages/Parts";
 import Import from "./pages/Import";
+import WorkOrder from "./pages/WorkOrder";
+import Expenses from "./pages/Expenses";
+import Purchasing from "./pages/Purchasing";
+import Users from "./pages/Users";
 
 function Shell() {
   if (!localStorage.getItem("token")) return <Navigate to="/login" />;
-  const links: [string, string][] = [["/", "لوحة التحكم"], ["/customers", "العملاء"], ["/work-orders/new", "استقبال سيارة"], ["/parts", "المخزون"], ["/import", "استيراد إكسل"]];
+  const links: [string, string][] = [["/", "لوحة التحكم"], ["/customers", "العملاء"], ["/work-orders/new", "استقبال سيارة"], ["/parts", "المخزون"], ["/purchasing", "المشتريات"], ["/expenses", "المصاريف"], ["/users", "المستخدمون"], ["/import", "استيراد إكسل"]];
   return (
     <div className="layout">
       <nav className="side">
@@ -34,6 +38,10 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/customers" element={<Customers />} />
         <Route path="/customers/:id" element={<CustomerFile />} />
         <Route path="/work-orders/new" element={<NewWorkOrder />} />
+        <Route path="/work-orders/:id" element={<WorkOrder />} />
+        <Route path="/expenses" element={<Expenses />} />
+        <Route path="/purchasing" element={<Purchasing />} />
+        <Route path="/users" element={<Users />} />
         <Route path="/parts" element={<Parts />} />
         <Route path="/import" element={<Import />} />
       </Route>

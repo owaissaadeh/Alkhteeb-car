@@ -21,7 +21,7 @@ export default function NewWorkOrder() {
         labor: labor.filter((l) => l.description).map((l) => ({ description: l.description, technicianId: l.technicianId ? Number(l.technicianId) : undefined, price: Number(l.price || 0), cost: Number(l.cost || 0) })),
         parts: used.filter((p) => p.partId).map((p) => ({ partId: Number(p.partId), qty: Number(p.qty || 1) })),
       } });
-      nav("/customers/" + cars.find((c) => c.id === Number(vehicleId))?.customerId + "#wo" + wo.id);
+      nav("/work-orders/" + wo.id);
     } catch (x: any) { setErr(x.message); }
   }
   return (<>
