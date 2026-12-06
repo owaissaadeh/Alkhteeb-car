@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "./db.js";
 import { r3 } from "./accounting.js";
 import { num } from "./util.js";
+import { loyaltyCfg } from "./loyalty.js";
 
 export const returnsRouter = Router();
 
@@ -89,6 +90,16 @@ returnsRouter.post("/", async (req, res) => {
       const note = await tx.creditNote.create({
         data: { invoiceId: r.id, customerId: r.customerId, subtotal, tax, total, reason: b.data.reason, items: { create: rows.map(({ partId, unitCost, ...x }) => x) } },
       });
+      // عكس نقاط الولاء المكتسبة بنسبة المرتجع (لا تتجاوز ما كُسب من الفاتورة ولا رصيد العميل الحالي)
+      const cfg = await loyaltyCfg();
+      const cust = await tx.customer.findUnique({ where: { id: r.customerId }, select: { loyaltyPoints: true } });
+      const already = r.creditNotes.reduce((s, n) => s + n.pointsReversed, 0);
+      const rev = Math.max(0, Math.min(Math.floor(subtotal * cfg.rate), r.loyaltyEarned - already, cust?.loyaltyPoints ?? 0));
+      if (rev > 0) {
+        await tx.customer.update({ where: { id: r.customerId }, data: { loyaltyPoints: { decrement: rev } } });
+        await tx.loyaltyTxn.create({ data: { customerId: r.customerId, points: -rev, reason: `عكس نقاط — إشعار دائن #${note.id}`, invoiceId: r.id } });
+        await tx.creditNote.update({ where: { id: note.id }, data: { pointsReversed: rev } });
+      }
       for (const x of rows) if (x.kind === "PART" && x.restock && x.partId) {
         await tx.part.update({ where: { id: x.partId }, data: { qty: { increment: x.qty } } });
         await tx.stockMovement.create({ data: { partId: x.partId, type: "IN", qty: x.qty, unitCost: x.unitCost, ref: `CN#${note.id}` } });

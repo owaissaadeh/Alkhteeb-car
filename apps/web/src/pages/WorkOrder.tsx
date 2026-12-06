@@ -6,7 +6,7 @@ import { api, jod } from "../api";
 export default function WorkOrder() {
   const { id } = useParams(); const [w, setW] = useState<any>(null); const [inv, setInv] = useState<any>(null);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [qr, setQr] = useState("");
-  const [discount, setDiscount] = useState("0");
+  const [discount, setDiscount] = useState("0"); const [redeem, setRedeem] = useState("0");
   async function load() {
     const o = await api("/work-orders/" + id); setW(o);
     if (o.invoice) { const i = await api(`/work-orders/${id}/invoice`); setInv(i); if (i.invoice.fiscalQr) setQr(await QRCode.toDataURL(i.invoice.fiscalQr)); } else setInv(null);
@@ -22,7 +22,10 @@ export default function WorkOrder() {
         <Link className="btn g" to={`/customers/${cust.id}`}>{cust.name}</Link>
         {!w.invoice && <>
           <input type="number" step="0.001" style={{ width: 130 }} placeholder="خصم" value={discount} onChange={(e) => setDiscount(e.target.value)} />
-          <button onClick={() => run(() => api(`/work-orders/${id}/invoice`, { body: { discount: Number(discount || 0) } }), "تم إصدار الفاتورة")}>إصدار فاتورة</button></>}
+          <button onClick={() => run(() => api(`/work-orders/${id}/invoice`, { body: { discount: Number(discount || 0), redeemPoints: Math.floor(Number(redeem || 0)) } }), "تم إصدار الفاتورة")}>إصدار فاتورة</button>
+          {w.loyaltyPoints > 0 && <input type="number" min="0" max={w.loyaltyPoints} style={{ width: 150 }} placeholder={`استبدال نقاط (متاح ${w.loyaltyPoints})`} value={redeem} onChange={(e) => setRedeem(e.target.value)} />}
+          {w.status !== "DONE" && <button className="btn g" onClick={() => run(() => api(`/work-orders/${id}/status`, { method: "PATCH", body: { status: "DONE" } }), "السيارة جاهزة")}>تعليم السيارة جاهزة</button>}</>}
+        {w.readyLink && <a className="btn wa" href={w.readyLink} target="_blank" rel="noreferrer" onClick={() => api(`/work-orders/${id}/ready-notified`, { method: "POST" }).then(load)}>إبلاغ العميل: سيارتك جاهزة{w.readyNotifiedAt ? " (أُبلغ سابقاً)" : ""}</a>}
         {w.invoice && <>
           <button className="btn y" onClick={() => window.print()}>طباعة الفاتورة</button>
           {w.invoice.fiscalStatus !== "SUBMITTED" && <button onClick={() => run(() => api(`/jofotara/submit/${w.invoice.id}`, { method: "POST" }), "أُرسلت للفوترة الوطنية")}>إرسال للفوترة الوطنية</button>}

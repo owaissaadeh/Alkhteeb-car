@@ -17,6 +17,8 @@ import { settingsRouter } from "./settings.js";
 import { chequesRouter } from "./cheques.js";
 import { payrollRouter } from "./payroll.js";
 import { returnsRouter } from "./returns.js";
+import { loyaltyRouter } from "./loyalty.js";
+import { campaignsRouter } from "./campaigns.js";
 
 const app = express();
 app.set("trust proxy", 1); // خلف Nginx: ليُقرأ IP الحقيقي
@@ -39,6 +41,8 @@ app.use("/api/settings", requireAuth(), (req, res, next) => (req.method === "GET
 app.use("/api/cheques", requireAuth(["OWNER", "ACCOUNTANT"]), chequesRouter);
 app.use("/api/payroll", requireAuth(["OWNER", "ACCOUNTANT"]), payrollRouter);
 app.use("/api/returns", requireAuth(["OWNER", "ACCOUNTANT"]), returnsRouter);
+app.use("/api/loyalty", requireAuth(), loyaltyRouter);
+app.use("/api/campaigns", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), campaignsRouter);
 app.use("/api/users", requireAuth(["OWNER"]), usersRouter);
 app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 

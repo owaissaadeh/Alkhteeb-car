@@ -62,3 +62,25 @@ export async function creditNotesInRange(from: Date, to: Date) {
     partsCostBack: n.items.filter((i) => i.kind === "PART" && i.restock && i.workOrderPartId).reduce((s, i) => s + i.qty * (cost.get(i.workOrderPartId!) ?? 0), 0),
   }));
 }
+
+// أرصدة كل العملاء بعدد ثابت من الاستعلامات (بدل استعلام لكل عميل)
+export async function balancesMap(): Promise<Map<number, number>> {
+  const [cs, inv, pay, cn] = await Promise.all([
+    prisma.customer.findMany({ select: { id: true, openingBalance: true } }),
+    prisma.invoice.groupBy({ by: ["customerId"], _sum: { total: true } }),
+    prisma.payment.groupBy({ by: ["customerId"], _sum: { amount: true } }),
+    prisma.creditNote.groupBy({ by: ["customerId"], _sum: { total: true } }),
+  ]);
+  const I = new Map(inv.map((x) => [x.customerId, num(x._sum.total)])), P = new Map(pay.map((x) => [x.customerId, num(x._sum.amount)])), C = new Map(cn.map((x) => [x.customerId, num(x._sum.total)]));
+  return new Map(cs.map((c) => [c.id, r3(num(c.openingBalance) + (I.get(c.id) ?? 0) - (P.get(c.id) ?? 0) - (C.get(c.id) ?? 0))]));
+}
+
+// إجمالي إنفاق العميل قبل الضريبة صافياً من المرتجعات (لتصنيف VIP)
+export async function spendMap(): Promise<Map<number, number>> {
+  const [inv, cn] = await Promise.all([
+    prisma.invoice.groupBy({ by: ["customerId"], _sum: { total: true, tax: true } }),
+    prisma.creditNote.groupBy({ by: ["customerId"], _sum: { subtotal: true } }),
+  ]);
+  const C = new Map(cn.map((x) => [x.customerId, num(x._sum.subtotal)]));
+  return new Map(inv.map((x) => [x.customerId, r3(num(x._sum.total) - num(x._sum.tax) - (C.get(x.customerId) ?? 0))]));
+}

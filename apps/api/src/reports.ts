@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "./db.js";
 import { num } from "./util.js";
-import { customerBalance, agingFor, creditNotesInRange, r3 } from "./accounting.js";
+import { balancesMap, agingFor, creditNotesInRange, r3 } from "./accounting.js";
 import { getSetting } from "./settings.js";
 
 export const reportsRouter = Router();
@@ -57,9 +57,8 @@ reportsRouter.get("/dashboard", async (req, res) => {
   for (const e of opEx) expByCat[e.category] = (expByCat[e.category] ?? 0) + num(e.amount);
   const grossProfit = sales - partsCost - laborCost;
 
-  const custs = await prisma.customer.findMany({ select: { id: true } });
   let receivables = 0;
-  for (const c of custs) { const b = await customerBalance(c.id); if (b > 0) receivables += b; }
+  for (const b of (await balancesMap()).values()) if (b > 0) receivables += b;
 
   res.json({
     period: { from, to },

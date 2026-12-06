@@ -12,6 +12,8 @@ import Customers from "./pages/Customers";
 import CustomerFile from "./pages/CustomerFile";
 import NewWorkOrder from "./pages/NewWorkOrder";
 import Parts from "./pages/Parts";
+import Campaigns from "./pages/Campaigns";
+import Settings from "./pages/Settings";
 import Import from "./pages/Import";
 import WorkOrder from "./pages/WorkOrder";
 import Expenses from "./pages/Expenses";
@@ -41,6 +43,8 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/reception" element={<Reception />} />
         <Route path="/team" element={<Team />} />
         <Route path="/parts" element={<Parts />} />
+        <Route path="/campaigns" element={<Campaigns />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="/import" element={<Import />} />
       </Route>
     </Routes>

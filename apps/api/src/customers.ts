@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
-import { waLink, normDigits } from "./util.js";
+import { normDigits } from "./util.js";
+import { templates, fill, link, money } from "./whatsapp.js";
 import { customerBalance, r3 } from "./accounting.js";
 import { num } from "./util.js";
 
@@ -13,6 +14,7 @@ const customerSchema = z.object({
   phone2: z.string().optional(),
   address: z.string().optional(),
   notes: z.string().optional(),
+  marketingOptOut: z.boolean().optional(),
 });
 
 const vehicleSchema = z.object({
@@ -90,7 +92,8 @@ customersRouter.get("/:id/statement", async (req, res) => {
   for (const r of all) if (r.at < from) bal = r3(bal + r.debit - r.credit);
   const opening = bal;
   const rows = all.filter((r) => r.at >= from && r.at <= to).map((r) => ({ ...r, balance: (bal = r3(bal + r.debit - r.credit)) }));
-  const whatsapp = bal > 0.0005 ? waLink(c.name, c.phone, bal) : null;
+  const T = await templates();
+  const whatsapp = bal > 0.0005 ? link(c.phone, fill(T.debt, { name: c.name, shop: T.shop, balance: money(bal) })) : null;
   res.json({ customer: { id: c.id, name: c.name, phone: c.phone }, opening, rows, balance: bal, whatsapp });
 });
 
@@ -102,7 +105,8 @@ customersRouter.get("/:id", async (req, res) => {
   });
   if (!c) return res.status(404).json({ error: "غير موجود" });
   const balance = await customerBalance(id);
-  res.json({ ...c, balance, whatsapp: balance > 0 ? waLink(c.name, c.phone, balance) : null });
+  const T = await templates();
+  res.json({ ...c, balance, whatsapp: balance > 0.0005 ? link(c.phone, fill(T.debt, { name: c.name, shop: T.shop, balance: money(balance) })) : null });
 });
 
 customersRouter.post("/", async (req, res) => {

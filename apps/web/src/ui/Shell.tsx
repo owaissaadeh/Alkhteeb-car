@@ -15,6 +15,8 @@ const NAV: { to: string; t: string; i: string; roles?: string[] }[] = [
   { to: "/expenses", t: "المصاريف", i: "wallet", roles: ["OWNER", "ACCOUNTANT"] },
   { to: "/accounting", t: "المحاسبة", i: "chart", roles: ["OWNER", "ACCOUNTANT"] },
   { to: "/team", t: "الفريق والموظفون", i: "team", roles: ["OWNER", "ACCOUNTANT"] },
+  { to: "/campaigns", t: "حملات واتساب", i: "send", roles: ["OWNER", "ACCOUNTANT", "RECEPTION"] },
+  { to: "/settings", t: "الإعدادات", i: "gear", roles: ["OWNER"] },
   { to: "/users", t: "المستخدمون", i: "shield", roles: ["OWNER"] },
   { to: "/import", t: "استيراد إكسل", i: "upload", roles: ["OWNER"] },
 ];

@@ -12,8 +12,8 @@ const Growth = ({ v, label }: { v: number | null; label: string }) => v === null
 
 export default function Dashboard() {
   const [tab, setTab] = useState<"sales" | "fin">("sales"); const [month, setMonth] = useState(monthNow());
-  const [ov, setOv] = useState<any>(null); const [next, setNext] = useState<any>(null); const [err, setErr] = useState("");
-  const load = () => { api("/reports/overview?month=" + month).then(setOv).catch((x) => setErr(x.message)); api("/appointments/next").then(setNext).catch(() => {}); };
+  const [ready, setReady] = useState<any[]>([]); const [ov, setOv] = useState<any>(null); const [next, setNext] = useState<any>(null); const [err, setErr] = useState("");
+  const load = () => { api("/reports/overview?month=" + month).then(setOv).catch((x) => setErr(x.message)); api("/appointments/next").then(setNext).catch(() => {}); api("/work-orders/ready/pending").then(setReady).catch(() => {}); };
   useEffect(load, [month]);
   async function editTarget() {
     const v = prompt("الهدف الشهري للمبيعات (دينار):", String(ov.target)); if (!v) return;
@@ -33,6 +33,11 @@ export default function Dashboard() {
       <label className="pill" style={{ margin: 0 }}><Icon n="calendar" s={16} /><input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
     </div>
 
+    {ready.length > 0 && <div className="card"><h3>سيارات جاهزة لم يُبلَّغ أصحابها ({ready.length})</h3>
+      {ready.map((r) => <div key={r.id} className="bar" style={{ justifyContent: "space-between" }}>
+        <span><Link to={`/work-orders/${r.id}`}>أمر #{r.id}</Link> · {r.customer} · {r.car} <span className="tag" dir="ltr">{r.plate}</span></span>
+        {r.whatsapp ? <a className="btn wa" href={r.whatsapp} target="_blank" rel="noreferrer" onClick={() => setTimeout(() => api(`/work-orders/${r.id}/ready-notified`, { method: "POST" }).then(load), 500)}>إبلاغ واتساب</a> : <span className="tag red">لا يوجد رقم صالح</span>}
+      </div>)}</div>}
     {tab === "sales" ? (
       <div className="dash">
         <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>

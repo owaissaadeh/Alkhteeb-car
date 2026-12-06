@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
-import { customerBalance } from "./accounting.js";
-import { waLink } from "./util.js";
+import { customerBalance, balancesMap } from "./accounting.js";
+import { templates, fill, link, money } from "./whatsapp.js";
 
 export const financeRouter = Router();
 
@@ -26,10 +26,10 @@ financeRouter.get("/expenses", async (_q, res) => res.json(await prisma.expense.
 // العملاء المدينون + رابط واتساب جاهز لكل واحد
 financeRouter.get("/debtors", async (_q, res) => {
   const customers = await prisma.customer.findMany({ select: { id: true, name: true, phone: true } });
-  const out = [];
+  const T = await templates(); const out = []; const bm = await balancesMap();
   for (const c of customers) {
-    const balance = await customerBalance(c.id);
-    if (balance > 0.0005) out.push({ ...c, balance, whatsapp: waLink(c.name, c.phone, balance) });
+    const balance = bm.get(c.id) ?? 0;
+    if (balance > 0.0005) out.push({ ...c, balance, whatsapp: link(c.phone, fill(T.debt, { name: c.name, shop: T.shop, balance: money(balance) })) });
   }
   res.json(out.sort((a, b) => b.balance - a.balance));
 });
