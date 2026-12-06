@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ACCOUNTANT
+  TECHNICIAN
+  RECEPTION
+}
+
+enum WorkOrderStatus {
+  ESTIMATE
+  OPEN
+  IN_PROGRESS
+  DONE
+  DELIVERED
+  CANCELLED
+}
+
+enum StockMoveType {
+  IN
+  OUT
+  ADJUST
+}
+
+enum PayMethod {
+  CASH
+  CARD
+  TRANSFER
+  CHEQUE
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  role     Role   @default(RECEPTION)
+}
+
+model Customer {
+  id       Int        @id @default(autoincrement())
+  name     String
+  phone    String
+  phone2   String?
+  address  String?
+  notes    String?
+  createdAt DateTime  @default(now())
+  vehicles Vehicle[]
+  payments Payment[]
+  invoices Invoice[]
+}
+
+model Vehicle {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id])
+  plate      String   @unique
+  vin        String?
+  make       String
+  model      String
+  year       Int?
+  color      String?
+  km         Int?
+  workOrders WorkOrder[]
+}
+
+model WorkOrder {
+  id         Int             @id @default(autoincrement())
+  vehicleId  Int
+  vehicle    Vehicle         @relation(fields: [vehicleId], references: [id])
+  status     WorkOrderStatus @default(OPEN)
+  complaint  String?
+  diagnosis  String?
+  kmIn       Int?
+  openedAt   DateTime        @default(now())
+  closedAt   DateTime?
+  labor      WorkOrderLabor[]
+  parts      WorkOrderPart[]
+  invoice    Invoice?
+}
+
+model WorkOrderLabor {
+  id          Int       @id @default(autoincrement())
+  workOrderId Int
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  description String
+  technician  String?
+  hours       Decimal   @db.Decimal(8, 2)
+  price       Decimal   @db.Decimal(12, 2)  // سعر البيع للعميل
+  cost        Decimal   @default(0) @db.Decimal(12, 2) // تكلفة الفني على المحل
+}
+
+model Supplier {
+  id    Int    @id @default(autoincrement())
+  name  String
+  phone String?
+  parts Part[]
+}
+
+model Part {
+  id         Int      @id @default(autoincrement())
+  sku        String   @unique
+  name       String
+  supplierId Int?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+  costPrice  Decimal  @db.Decimal(12, 2)
+  salePrice  Decimal  @db.Decimal(12, 2)
+  qty        Int      @default(0)
+  minQty     Int      @default(0)
+  moves      StockMovement[]
+  usedIn     WorkOrderPart[]
+}
+
+model StockMovement {
+  id     Int           @id @default(autoincrement())
+  partId Int
+  part   Part          @relation(fields: [partId], references: [id])
+  type   StockMoveType
+  qty    Int
+  unitCost Decimal?    @db.Decimal(12, 2)
+  ref    String?
+  at     DateTime      @default(now())
+}
+
+model WorkOrderPart {
+  id          Int       @id @default(autoincrement())
+  workOrderId Int
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  partId      Int
+  part        Part      @relation(fields: [partId], references: [id])
+  qty         Int
+  unitCost    Decimal   @db.Decimal(12, 2) // تكلفة وقت الاستخدام
+  unitPrice   Decimal   @db.Decimal(12, 2)
+}
+
+model Invoice {
+  id          Int       @id @default(autoincrement())
+  workOrderId Int       @unique
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id])
+  customerId  Int
+  customer    Customer  @relation(fields: [customerId], references: [id])
+  total       Decimal   @db.Decimal(12, 2)
+  discount    Decimal   @default(0) @db.Decimal(12, 2)
+  tax         Decimal   @default(0) @db.Decimal(12, 2)
+  issuedAt    DateTime  @default(now())
+  payments    Payment[]
+}
+
+model Payment {
+  id         Int       @id @default(autoincrement())
+  customerId Int
+  customer   Customer  @relation(fields: [customerId], references: [id])
+  invoiceId  Int?
+  invoice    Invoice?  @relation(fields: [invoiceId], references: [id])
+  amount     Decimal   @db.Decimal(12, 2)
+  method     PayMethod @default(CASH)
+  note       String?
+  paidAt     DateTime  @default(now())
+}
+
+model Expense {
+  id       Int      @id @default(autoincrement())
+  category String   // إيجار، رواتب، كهرباء، أدوات...
+  amount   Decimal  @db.Decimal(12, 2)
+  note     String?
+  at       DateTime @default(now())
+}
