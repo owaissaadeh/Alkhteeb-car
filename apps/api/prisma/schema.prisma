@@ -57,6 +57,7 @@ model Customer {
   vehicles Vehicle[]
   payments Payment[]
   invoices Invoice[]
+  appointments Appointment[]
 }
 
 model Vehicle {
@@ -74,6 +75,7 @@ model Vehicle {
   nextServiceKm   Int?
   nextServiceNote String?
   workOrders WorkOrder[]
+  appointments Appointment[]
 }
 
 model WorkOrder {
@@ -91,12 +93,42 @@ model WorkOrder {
   invoice    Invoice?
 }
 
-model Technician {
-  id     Int              @id @default(autoincrement())
-  name   String
-  phone  String?
-  active Boolean          @default(true)
-  labor  WorkOrderLabor[]
+model Employee {
+  id           Int              @id @default(autoincrement())
+  name         String
+  phone        String?
+  jobTitle     String           @default("فني")
+  isTechnician Boolean          @default(true)
+  baseSalary   Decimal          @default(0) @db.Decimal(12, 3)
+  hireDate     DateTime?
+  notes        String?
+  active       Boolean          @default(true)
+  labor        WorkOrderLabor[]
+  appointments Appointment[]
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  DONE
+  CANCELLED
+}
+
+model Appointment {
+  id         Int               @id @default(autoincrement())
+  title      String
+  startsAt   DateTime
+  status     AppointmentStatus @default(CONFIRMED)
+  customerId Int?
+  customer   Customer?         @relation(fields: [customerId], references: [id])
+  vehicleId  Int?
+  vehicle    Vehicle?          @relation(fields: [vehicleId], references: [id])
+  employeeId Int?
+  employee   Employee?         @relation(fields: [employeeId], references: [id])
+  note       String?
+  createdAt  DateTime          @default(now())
+
+  @@index([startsAt])
 }
 
 model WorkOrderLabor {
@@ -105,7 +137,7 @@ model WorkOrderLabor {
   workOrder    WorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   description  String      // الإجراء الذي تم على السيارة
   technicianId Int?
-  technician   Technician? @relation(fields: [technicianId], references: [id])
+  technician   Employee?   @relation(fields: [technicianId], references: [id])
   hours       Decimal   @db.Decimal(8, 2)
   price       Decimal   @db.Decimal(12, 3)  // سعر البيع للعميل
   cost        Decimal   @default(0) @db.Decimal(12, 3) // تكلفة الفني على المحل

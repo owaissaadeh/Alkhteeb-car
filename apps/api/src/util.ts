@@ -13,3 +13,8 @@ export function waLink(name: string, phone: string, balance: number, shop = "ا�
 }
 
 export const num = (v: unknown) => Number(v ?? 0);
+
+// يحوّل الأرقام العربية/الهندية إلى لاتينية ويزيل الفواصل: لإدخال المستخدم في البحث
+export function normDigits(s: string): string {
+  return s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+}

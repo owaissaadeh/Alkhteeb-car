@@ -27,9 +27,5 @@ inventoryRouter.post("/parts/:id/receive", async (req, res) => {
   ]);
   res.json(part);
 });
-inventoryRouter.get("/technicians", async (_q, res) => res.json(await prisma.technician.findMany({ where: { active: true } })));
-inventoryRouter.post("/technicians", async (req, res) => {
-  const b = z.object({ name: z.string().min(1), phone: z.string().optional() }).safeParse(req.body);
-  if (!b.success) return res.status(400).json(b.error.flatten());
-  res.status(201).json(await prisma.technician.create({ data: b.data }));
-});
+// توافق قديم: الفنيون = الموظفون الذين isTechnician
+inventoryRouter.get("/technicians", async (_q, res) => res.json(await prisma.employee.findMany({ where: { active: true, isTechnician: true }, orderBy: { name: "asc" } })));

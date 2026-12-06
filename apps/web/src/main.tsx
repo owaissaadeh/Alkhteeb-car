@@ -1,6 +1,10 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Shell from "./ui/Shell";
+import Agenda from "./pages/Agenda";
+import Reception from "./pages/Reception";
+import Team from "./pages/Team";
 import "./styles.css";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -14,21 +18,6 @@ import Expenses from "./pages/Expenses";
 import Purchasing from "./pages/Purchasing";
 import Users from "./pages/Users";
 import Receipt from "./pages/Receipt";
-
-function Shell() {
-  if (!localStorage.getItem("token")) return <Navigate to="/login" />;
-  const links: [string, string][] = [["/", "لوحة التحكم"], ["/customers", "العملاء"], ["/work-orders/new", "استقبال سيارة"], ["/parts", "المخزون"], ["/purchasing", "المشتريات"], ["/expenses", "المصاريف"], ["/users", "المستخدمون"], ["/import", "استيراد إكسل"]];
-  return (
-    <div className="layout">
-      <nav className="side">
-        <div className="brand">ALKHATEEB <span>CAR</span></div>
-        {links.map(([to, t]) => <NavLink key={to} to={to} end={to === "/"}>{t}</NavLink>)}
-        <a href="#" onClick={() => { localStorage.removeItem("token"); location.href = "/login"; }}>تسجيل خروج</a>
-      </nav>
-      <main className="main"><Outlet /></main>
-    </div>
-  );
-}
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
@@ -44,6 +33,9 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/purchasing" element={<Purchasing />} />
         <Route path="/users" element={<Users />} />
+        <Route path="/agenda" element={<Agenda />} />
+        <Route path="/reception" element={<Reception />} />
+        <Route path="/team" element={<Team />} />
         <Route path="/parts" element={<Parts />} />
         <Route path="/import" element={<Import />} />
       </Route>

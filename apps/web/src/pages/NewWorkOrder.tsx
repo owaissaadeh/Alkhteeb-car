@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../api";
+import { Navigate, useNavigate, useSearchParams, Link } from "react-router-dom";
+import { api, jod } from "../api";
 type Labor = { description: string; technicianId: string; price: string; cost: string };
 type PartLine = { partId: string; qty: string };
 export default function NewWorkOrder() {
-  const nav = useNavigate();
-  const [cust, setCust] = useState<any[]>([]); const [q, setQ] = useState("");
-  const [vehicleId, setVehicleId] = useState(""); const [techs, setTechs] = useState<any[]>([]); const [parts, setParts] = useState<any[]>([]);
+  const nav = useNavigate(); const [sp] = useSearchParams();
+  const vehicleId = sp.get("vehicleId") ?? ""; const appointmentId = sp.get("appointmentId");
+  const [veh, setVeh] = useState<any>(null); const [techs, setTechs] = useState<any[]>([]); const [parts, setParts] = useState<any[]>([]);
   const [months, setMonths] = useState(""); const [nextKm, setNextKm] = useState(""); const [nextNote, setNextNote] = useState("");
   const [complaint, setComplaint] = useState(""); const [kmIn, setKm] = useState("");
   const [labor, setLabor] = useState<Labor[]>([{ description: "", technicianId: "", price: "", cost: "0" }]);
   const [used, setUsed] = useState<PartLine[]>([]); const [err, setErr] = useState("");
   useEffect(() => { api("/inventory/technicians").then(setTechs); api("/inventory/parts").then(setParts); }, []);
-  useEffect(() => { api("/customers?q=" + encodeURIComponent(q)).then(setCust); }, [q]);
-  const cars = cust.flatMap((c) => c.vehicles.map((v: any) => ({ ...v, owner: c.name })));
+  useEffect(() => { if (vehicleId) api("/customers/vehicles/" + vehicleId).then(setVeh).catch((x) => setErr(x.message)); }, [vehicleId]);
+  if (!vehicleId) return <Navigate to="/reception" replace />;
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr("");
     try {
@@ -23,17 +23,23 @@ export default function NewWorkOrder() {
         labor: labor.filter((l) => l.description).map((l) => ({ description: l.description, technicianId: l.technicianId ? Number(l.technicianId) : undefined, price: Number(l.price || 0), cost: Number(l.cost || 0) })),
         parts: used.filter((p) => p.partId).map((p) => ({ partId: Number(p.partId), qty: Number(p.qty || 1) })),
       } });
+      if (appointmentId) await api("/appointments/" + appointmentId, { method: "PATCH", body: { status: "DONE" } }).catch(() => {});
       nav("/work-orders/" + wo.id);
     } catch (x: any) { setErr(x.message); }
   }
   return (<>
-    <h1>استقبال سيارة / أمر صيانة</h1>
+    <h1 className="t">أمر صيانة جديد</h1>
     <form onSubmit={save}>
-      <div className="card"><div className="row">
-        <div><label>بحث عن العميل أو اللوحة</label><input value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div><label>السيارة</label><select required value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}><option value="">اختر</option>{cars.map((v) => <option key={v.id} value={v.id}>{v.owner} — {v.make} {v.model} ({v.plate})</option>)}</select></div>
-        <div><label>العداد (كم)</label><input type="number" value={kmIn} onChange={(e) => setKm(e.target.value)} /></div>
-      </div><label>شكوى العميل</label><textarea value={complaint} onChange={(e) => setComplaint(e.target.value)} /></div>
+      <div className="card">
+        {veh ? <div className="bar" style={{ marginBottom: 12 }}>
+          <b style={{ fontSize: 18 }}>{veh.make} {veh.model} {veh.year ?? ""}</b><span className="tag gray" dir="ltr">{veh.plate}</span>
+          <Link to={`/customers/${veh.customerId}`}>{veh.customer.name}</Link><span dir="ltr" className="tag gray">{veh.customer.phone}</span>
+          {veh.balance > 0.0005 && <span className="tag red">عليه ذمة {jod(veh.balance)}</span>}
+          {veh.km && <span className="tag">آخر عداد {veh.km} كم</span>}
+        </div> : <div className="empty">جارٍ تحميل بيانات السيارة…</div>}
+        {veh?.workOrders?.length > 0 && <div style={{ marginBottom: 12, color: "var(--muted)", fontSize: 13 }}>آخر زيارات: {veh.workOrders.map((w: any) => `${new Date(w.openedAt).toLocaleDateString("ar-JO-u-nu-latn")} (${w.labor.map((l: any) => l.description).join("، ") || "—"})`).join(" • ")}</div>}
+        <div className="row"><div><label>العداد الحالي (كم)</label><input type="number" value={kmIn} onChange={(e) => setKm(e.target.value)} /></div></div>
+        <label>شكوى العميل</label><textarea value={complaint} onChange={(e) => setComplaint(e.target.value)} /></div>
       <div className="card"><h3>الإجراءات التي تمت والفني</h3>
         {labor.map((l, i) => <div className="row" key={i}>
           <div><label>الإجراء</label><input value={l.description} onChange={(e) => setLabor(labor.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></div>

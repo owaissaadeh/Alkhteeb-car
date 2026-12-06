@@ -12,7 +12,7 @@ export default function Receipt() {
     <div className="card receipt">
       <div className="rhead"><div><div className="brand" style={{ color: "#1a1a1a" }}>ALKHATEEB <span style={{ color: "#2f9e44" }}>CAR</span></div>
         <small>{d.shop.name}{d.shop.taxNumber && ` — الرقم الضريبي: ${d.shop.taxNumber}`}</small></div>
-        <div style={{ textAlign: "left" }}><h2 style={{ margin: 0 }}>سند قبض</h2><small>رقم: {p.id}</small><br /><small>التاريخ: {new Date(p.paidAt).toLocaleDateString("ar-JO")}</small></div></div>
+        <div style={{ textAlign: "left" }}><h2 style={{ margin: 0 }}>سند قبض</h2><small>رقم: {p.id}</small><br /><small>التاريخ: {new Date(p.paidAt).toLocaleDateString("ar-JO-u-nu-latn")}</small></div></div>
       <table><tbody>
         <tr><th>استلمنا من السيد/ة</th><td>{p.customer.name}</td></tr>
         <tr><th>مبلغ وقدره</th><td><b style={{ fontSize: 20 }}>{jod(p.amount)}</b></td></tr>

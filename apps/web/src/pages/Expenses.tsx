@@ -13,5 +13,5 @@ export default function Expenses() {
       <div style={{ alignSelf: "end" }}><button>إضافة</button></div>
     </form>
     <div className="card"><table><thead><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
-      <tbody>{list.map((x) => <tr key={x.id}><td>{new Date(x.at).toLocaleDateString("ar-JO")}</td><td>{x.category}</td><td>{jod(x.amount)}</td><td>{x.note}</td></tr>)}</tbody></table></div></>);
+      <tbody>{list.map((x) => <tr key={x.id}><td>{new Date(x.at).toLocaleDateString("ar-JO-u-nu-latn")}</td><td>{x.category}</td><td>{jod(x.amount)}</td><td>{x.note}</td></tr>)}</tbody></table></div></>);
 }

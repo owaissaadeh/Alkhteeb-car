@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
-import { waLink } from "./util.js";
+import { waLink, normDigits } from "./util.js";
 import { customerBalance } from "./accounting.js";
 
 export const customersRouter = Router();
@@ -22,6 +22,38 @@ const vehicleSchema = z.object({
   year: z.number().int().optional(),
   color: z.string().optional(),
   km: z.number().int().optional(),
+});
+
+// بحث الاستقبال: رقم هاتف (بأي تنسيق) أو رقم لوحة أو اسم -> العملاء مع سياراتهم ورصيدهم
+customersRouter.get("/lookup", async (req, res) => {
+  const raw = normDigits(String(req.query.q ?? "").trim());
+  if (raw.length < 2) return res.json([]);
+  const digits = raw.replace(/\D/g, "");
+  const plate = raw.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  // رقم الهاتف الأردني: 0791234567 / +962791234567 / 791234567 كلها تتطابق على آخر 9 خانات
+  const phoneKey = digits.length >= 5 ? digits.replace(/^(00)?962/, "").replace(/^0/, "") : "";
+  const ids = await prisma.$queryRaw<{ id: number }[]>`
+    SELECT DISTINCT c.id FROM "Customer" c
+    LEFT JOIN "Vehicle" v ON v."customerId" = c.id
+    WHERE (${phoneKey} <> '' AND (regexp_replace(c.phone, '\D', '', 'g') LIKE '%' || ${phoneKey} || '%'
+                               OR regexp_replace(coalesce(c.phone2, ''), '\D', '', 'g') LIKE '%' || ${phoneKey} || '%'))
+       OR (${plate} <> '' AND lower(regexp_replace(v.plate, '[^[:alnum:]]', '', 'g')) LIKE '%' || ${plate} || '%')
+       OR c.name ILIKE '%' || ${raw} || '%'
+    LIMIT 20`;
+  const list = await prisma.customer.findMany({ where: { id: { in: ids.map((r) => r.id) } }, include: { vehicles: true } });
+  const out = [];
+  for (const c of list) out.push({ ...c, balance: await customerBalance(c.id) });
+  res.json(out);
+});
+
+// سيارة واحدة مع صاحبها ورصيده وآخر زياراتها (شاشة استقبال أمر العمل)
+customersRouter.get("/vehicles/:id", async (req, res) => {
+  const v = await prisma.vehicle.findUnique({
+    where: { id: Number(req.params.id) },
+    include: { customer: true, workOrders: { orderBy: { openedAt: "desc" }, take: 3, include: { labor: { select: { description: true } } } } },
+  });
+  if (!v) return res.status(404).json({ error: "السيارة غير موجودة" });
+  res.json({ ...v, balance: await customerBalance(v.customerId) });
 });
 
 customersRouter.get("/", async (req, res) => {

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "./db.js";
 import { num } from "./util.js";
 import { customerBalance } from "./accounting.js";
+import { getSetting } from "./settings.js";
 
 export const reportsRouter = Router();
 
@@ -78,4 +79,36 @@ reportsRouter.get("/vehicle/:id", async (req, res) => {
     return { ...w, revenue, cost, profit: revenue - cost };
   });
   res.json({ vehicle: { ...v, workOrders: undefined }, orders, totals: { revenue: orders.reduce((s, o) => s + o.revenue, 0), cost: orders.reduce((s, o) => s + o.cost, 0), profit: orders.reduce((s, o) => s + o.profit, 0) } });
+});
+
+// نظرة عامة شهرية: سلاسل يومية (الشهر الحالي مقابل السابق) + مؤشرات + نسبة الهدف
+reportsRouter.get("/overview", async (req, res) => {
+  const now = new Date();
+  const [y, m] = req.query.month ? String(req.query.month).split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1];
+  if (!y || !m || m < 1 || m > 12) return res.status(400).json({ error: "صيغة الشهر YYYY-MM" });
+  const cur = { from: new Date(y, m - 1, 1), to: new Date(y, m, 1) };
+  const prev = { from: new Date(y, m - 2, 1), to: new Date(y, m - 1, 1) };
+  const daysIn = (r: { from: Date; to: Date }) => Math.round((r.to.getTime() - r.from.getTime()) / 86400000);
+
+  const series = async (r: { from: Date; to: Date }) => {
+    const inv = await prisma.invoice.findMany({ where: { issuedAt: { gte: r.from, lt: r.to } }, select: { issuedAt: true, total: true, tax: true, workOrder: { select: { vehicle: { select: { customerId: true } } } } } });
+    const n = daysIn(r);
+    const sales = Array(n).fill(0), count = Array(n).fill(0), custs = new Set<number>();
+    for (const i of inv) { const d = i.issuedAt.getDate() - 1; sales[d] += num(i.total) - num(i.tax); count[d]++; custs.add(i.workOrder.vehicle.customerId); }
+    const total = sales.reduce((a, b) => a + b, 0), cnt = count.reduce((a, b) => a + b, 0);
+    return { sales, ticket: sales.map((s, i) => (count[i] ? s / count[i] : 0)), total, invoices: cnt, avgTicket: cnt ? total / cnt : 0, customersServed: custs.size };
+  };
+  const [c, p, newCur, newPrev, target] = await Promise.all([
+    series(cur), series(prev),
+    prisma.customer.count({ where: { createdAt: { gte: cur.from, lt: cur.to } } }),
+    prisma.customer.count({ where: { createdAt: { gte: prev.from, lt: prev.to } } }),
+    getSetting("monthlyTarget"),
+  ]);
+  const pct = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
+  res.json({
+    month: `${y}-${String(m).padStart(2, "0")}`, daysInMonth: daysIn(cur), target: Number(target),
+    current: c, previous: p,
+    growth: { sales: pct(c.total, p.total), ticket: pct(c.avgTicket, p.avgTicket), newCustomers: pct(newCur, newPrev), customersServed: pct(c.customersServed, p.customersServed) },
+    newCustomers: newCur, targetProgress: Number(target) > 0 ? c.total / Number(target) : 0,
+  });
 });

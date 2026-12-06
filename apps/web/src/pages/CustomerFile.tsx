@@ -34,6 +34,6 @@ export default function CustomerFile() {
     <div className="card"><h3>الدفعات</h3>
       <form className="row" onSubmit={addPay}><div><label>مبلغ الدفعة (دينار)</label><input type="number" step="0.001" required value={pay} onChange={(e) => setPay(e.target.value)} /></div><div style={{ alignSelf: "end" }}><button>تسجيل دفعة</button></div></form>
       <table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th></th></tr></thead>
-        <tbody>{c.payments.map((p: any) => <tr key={p.id}><td>{new Date(p.paidAt).toLocaleDateString("ar-JO")}</td><td>{jod(p.amount)}</td><td>{p.method}</td><td><Link to={`/receipts/${p.id}`}>سند قبض</Link></td></tr>)}</tbody></table>
+        <tbody>{c.payments.map((p: any) => <tr key={p.id}><td>{new Date(p.paidAt).toLocaleDateString("ar-JO-u-nu-latn")}</td><td>{jod(p.amount)}</td><td>{p.method}</td><td><Link to={`/receipts/${p.id}`}>سند قبض</Link></td></tr>)}</tbody></table>
     </div></>);
 }
