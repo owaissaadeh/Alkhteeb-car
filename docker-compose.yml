@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment: { POSTGRES_PASSWORD: "${DB_PASSWORD:-postgres}", POSTGRES_DB: alkhteeb }
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-postgres}@db:5432/alkhteeb
+      JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET}"
+      JOFOTARA_CLIENT_ID: "${JOFOTARA_CLIENT_ID:-}"
+      JOFOTARA_SECRET_KEY: "${JOFOTARA_SECRET_KEY:-}"
+      JOFOTARA_INCOME_SOURCE: "${JOFOTARA_INCOME_SOURCE:-}"
+      SHOP_TAX_NUMBER: "${SHOP_TAX_NUMBER:-}"
+    depends_on: [db]
+    ports: ["3000:3000"]
+volumes: { pgdata: {} }
