@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "./db.js";
 import { r3 } from "./accounting.js";
 import { num } from "./util.js";
+import { absenceDays } from "./attendance.js";
+import { getSetting } from "./settings.js";
 
 export const payrollRouter = Router();
 const monthRe = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -52,10 +54,13 @@ payrollRouter.post("/run", async (req, res) => {
     const commission = r3((await commissionBase(e.id, b.data.month)) * num(e.commissionRate) / 100);
     if (base <= 0 && commission <= 0 && !existing) continue;
     const open = await prisma.employeeAdvance.aggregate({ where: { employeeId: e.id, remaining: { gt: 0 } }, _sum: { remaining: true } });
-    const keep = existing ?? { bonus: 0, absenceDeduction: 0, otherDeductions: 0 };
+    const keep: any = existing ? { ...existing } : { bonus: 0, absenceDeduction: 0, otherDeductions: 0 };
+    // الغياب غير المبرَّر والإجازة غير المدفوعة تُخصم تلقائياً: راتب ÷ القاسم × الأيام (يُبقى الخصم اليدوي إن لم توجد أيام غياب)
+    const abs = await absenceDays(e.id, b.data.month);
+    if (abs.total > 0) keep.absenceDeduction = r3(base / Number(await getSetting("salaryDayDivisor")) * abs.total);
     const gross = base + commission + num(keep.bonus) - num(keep.absenceDeduction) - num(keep.otherDeductions);
     const advancesDeducted = r3(Math.max(0, Math.min(num(open._sum.remaining), gross)));
-    const data = { baseSalary: base, commission, advancesDeducted, net: net({ baseSalary: base, commission, bonus: keep.bonus, advancesDeducted, absenceDeduction: keep.absenceDeduction, otherDeductions: keep.otherDeductions }) };
+    const data = { baseSalary: base, commission, absenceDeduction: keep.absenceDeduction, advancesDeducted, net: net({ baseSalary: base, commission, bonus: keep.bonus, advancesDeducted, absenceDeduction: keep.absenceDeduction, otherDeductions: keep.otherDeductions }) };
     out.push(existing
       ? await prisma.payroll.update({ where: { id: existing.id }, data })
       : await prisma.payroll.create({ data: { employeeId: e.id, month: b.data.month, ...data } }));

@@ -17,6 +17,9 @@ import { settingsRouter } from "./settings.js";
 import { chequesRouter } from "./cheques.js";
 import { payrollRouter } from "./payroll.js";
 import { returnsRouter } from "./returns.js";
+import { attendanceRouter } from "./attendance.js";
+import { stockCountRouter } from "./stockcount.js";
+import { profitabilityRouter, ownerRouter } from "./profitability.js";
 import { loyaltyRouter } from "./loyalty.js";
 import { campaignsRouter } from "./campaigns.js";
 
@@ -43,6 +46,10 @@ app.use("/api/payroll", requireAuth(["OWNER", "ACCOUNTANT"]), payrollRouter);
 app.use("/api/returns", requireAuth(["OWNER", "ACCOUNTANT"]), returnsRouter);
 app.use("/api/loyalty", requireAuth(), loyaltyRouter);
 app.use("/api/campaigns", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), campaignsRouter);
+app.use("/api/attendance", requireAuth(["OWNER", "ACCOUNTANT"]), attendanceRouter);
+app.use("/api/stock-counts", requireAuth(["OWNER", "ACCOUNTANT"]), stockCountRouter);
+app.use("/api/profitability", requireAuth(["OWNER", "ACCOUNTANT"]), profitabilityRouter);
+app.use("/api/owner", requireAuth(["OWNER"]), ownerRouter);
 app.use("/api/users", requireAuth(["OWNER"]), usersRouter);
 app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 

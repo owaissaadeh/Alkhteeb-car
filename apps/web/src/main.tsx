@@ -12,6 +12,9 @@ import Customers from "./pages/Customers";
 import CustomerFile from "./pages/CustomerFile";
 import NewWorkOrder from "./pages/NewWorkOrder";
 import Parts from "./pages/Parts";
+import Attendance from "./pages/Attendance";
+import StockCount from "./pages/StockCount";
+import Profitability from "./pages/Profitability";
 import Campaigns from "./pages/Campaigns";
 import Settings from "./pages/Settings";
 import Import from "./pages/Import";
@@ -43,6 +46,9 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/reception" element={<Reception />} />
         <Route path="/team" element={<Team />} />
         <Route path="/parts" element={<Parts />} />
+        <Route path="/attendance" element={<Attendance />} />
+        <Route path="/stock-count" element={<StockCount />} />
+        <Route path="/profitability" element={<Profitability />} />
         <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/import" element={<Import />} />

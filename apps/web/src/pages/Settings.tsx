@@ -3,6 +3,7 @@ import { api } from "../api";
 
 const FIELDS: [string, string, boolean][] = [
   ["shopName", "اسم المحل", false], ["ownerPhone", "هاتف المالك (للملخص اليومي)", false], ["monthlyTarget", "الهدف الشهري (د.أ)", false],
+  ["workStart", "بداية الدوام (HH:MM) — بعدها يُسجَّل تأخير", false], ["salaryDayDivisor", "قاسم يوم الراتب لخصم الغياب (الراتب ÷ القاسم)", false],
   ["loyaltyRate", "نقاط لكل دينار", false], ["loyaltyValue", "قيمة النقطة (د.أ)", false], ["loyaltyVipSpend", "حد الإنفاق لتصنيف VIP (د.أ)", false],
   ["tplReady", "رسالة «سيارتك جاهزة»", true], ["tplDebt", "رسالة تذكير الدين", true], ["tplService", "رسالة تذكير الصيانة", true],
 ];
