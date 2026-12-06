@@ -1,0 +1,35 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "./db.js";
+import { customerBalance } from "./accounting.js";
+import { waLink } from "./util.js";
+
+export const financeRouter = Router();
+
+financeRouter.post("/payments", async (req, res) => {
+  const b = z.object({
+    customerId: z.number().int(), invoiceId: z.number().int().optional(),
+    amount: z.number().positive(), method: z.enum(["CASH", "CARD", "TRANSFER", "CHEQUE"]).default("CASH"), note: z.string().optional(),
+  }).safeParse(req.body);
+  if (!b.success) return res.status(400).json(b.error.flatten());
+  const p = await prisma.payment.create({ data: b.data });
+  res.status(201).json({ payment: p, balance: await customerBalance(b.data.customerId) });
+});
+
+financeRouter.post("/expenses", async (req, res) => {
+  const b = z.object({ category: z.string().min(1), amount: z.number().positive(), note: z.string().optional(), at: z.coerce.date().optional() }).safeParse(req.body);
+  if (!b.success) return res.status(400).json(b.error.flatten());
+  res.status(201).json(await prisma.expense.create({ data: b.data }));
+});
+financeRouter.get("/expenses", async (_q, res) => res.json(await prisma.expense.findMany({ orderBy: { at: "desc" }, take: 300 })));
+
+// العملاء المدينون + رابط واتساب جاهز لكل واحد
+financeRouter.get("/debtors", async (_q, res) => {
+  const customers = await prisma.customer.findMany({ select: { id: true, name: true, phone: true } });
+  const out = [];
+  for (const c of customers) {
+    const balance = await customerBalance(c.id);
+    if (balance > 0.0005) out.push({ ...c, balance, whatsapp: waLink(c.name, c.phone, balance) });
+  }
+  res.json(out.sort((a, b) => b.balance - a.balance));
+});

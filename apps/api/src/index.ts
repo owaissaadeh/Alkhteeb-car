@@ -2,6 +2,12 @@ import express from "express";
 import cors from "cors";
 import { authRouter, requireAuth } from "./auth.js";
 import { customersRouter } from "./customers.js";
+import { workOrdersRouter } from "./workorders.js";
+import { financeRouter } from "./finance.js";
+import { inventoryRouter } from "./inventory.js";
+import { reportsRouter } from "./reports.js";
+import { importRouter } from "./import.js";
+import { jofotaraRouter } from "./jofotara.js";
 
 const app = express();
 app.use(cors());
@@ -10,6 +16,12 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRouter);
 app.use("/api/customers", requireAuth(), customersRouter);
+app.use("/api/work-orders", requireAuth(), workOrdersRouter);
+app.use("/api/finance", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), financeRouter);
+app.use("/api/inventory", requireAuth(), inventoryRouter);
+app.use("/api/reports", requireAuth(["OWNER", "ACCOUNTANT"]), reportsRouter);
+app.use("/api/import", requireAuth(["OWNER"]), importRouter);
+app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`API on :${port}`));

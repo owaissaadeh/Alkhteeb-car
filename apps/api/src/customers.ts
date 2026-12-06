@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
+import { waLink } from "./util.js";
+import { customerBalance } from "./accounting.js";
 
 export const customersRouter = Router();
 
@@ -41,9 +43,8 @@ customersRouter.get("/:id", async (req, res) => {
     include: { vehicles: { include: { workOrders: { orderBy: { openedAt: "desc" } } } }, invoices: true, payments: { orderBy: { paidAt: "desc" } } },
   });
   if (!c) return res.status(404).json({ error: "غير موجود" });
-  const invoiced = c.invoices.reduce((s, i) => s + Number(i.total) - Number(i.discount) + Number(i.tax), 0);
-  const paid = c.payments.reduce((s, p) => s + Number(p.amount), 0);
-  res.json({ ...c, balance: invoiced - paid });
+  const balance = await customerBalance(id);
+  res.json({ ...c, balance, whatsapp: balance > 0 ? waLink(c.name, c.phone, balance) : null });
 });
 
 customersRouter.post("/", async (req, res) => {
