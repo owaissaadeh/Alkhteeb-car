@@ -43,9 +43,13 @@ reportsRouter.get("/dashboard", async (req, res) => {
       byPart[p.part.name].qty += p.qty; byPart[p.part.name].revenue += p.qty * num(p.unitPrice);
     }
   }
-  const expTotal = expenses.reduce((s, e) => s + num(e.amount), 0);
+  // شراء القطع أصل مخزني: تكلفته تدخل الأرباح عند استعمال القطعة (partsCost) فلا تُحسب مصروفاً هنا
+  const STOCK_PURCHASE = "مشتريات قطع";
+  const opEx = expenses.filter((e) => e.category !== STOCK_PURCHASE);
+  const expTotal = opEx.reduce((s, e) => s + num(e.amount), 0);
+  const stockPurchases = expenses.filter((e) => e.category === STOCK_PURCHASE).reduce((s, e) => s + num(e.amount), 0);
   const expByCat: Record<string, number> = {};
-  for (const e of expenses) expByCat[e.category] = (expByCat[e.category] ?? 0) + num(e.amount);
+  for (const e of opEx) expByCat[e.category] = (expByCat[e.category] ?? 0) + num(e.amount);
   const grossProfit = sales - partsCost - laborCost;
 
   const custs = await prisma.customer.findMany({ select: { id: true } });
@@ -54,7 +58,7 @@ reportsRouter.get("/dashboard", async (req, res) => {
 
   res.json({
     period: { from, to },
-    kpi: { sales, collected: num(payments._sum.amount), partsCost, laborCost, grossProfit, expenses: expTotal, netProfit: grossProfit - expTotal, receivables, openOrders, customers, vehicles },
+    kpi: { sales, collected: num(payments._sum.amount), partsCost, laborCost, grossProfit, expenses: expTotal, netProfit: grossProfit - expTotal, receivables, openOrders, customers, vehicles, stockPurchases },
     stockValue: parts.reduce((s, p) => s + p.qty * num(p.costPrice), 0),
     lowStock: parts.filter((p) => p.qty <= p.minQty).map((p) => ({ id: p.id, name: p.name, qty: p.qty, minQty: p.minQty })),
     ordersByStatus: wos,

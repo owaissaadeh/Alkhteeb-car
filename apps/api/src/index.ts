@@ -10,8 +10,10 @@ import { importRouter } from "./import.js";
 import { jofotaraRouter } from "./jofotara.js";
 import { purchasingRouter } from "./purchasing.js";
 import { usersRouter } from "./users.js";
+import { remindersRouter } from "./reminders.js";
 
 const app = express();
+app.set("trust proxy", 1); // خلف Nginx: ليُقرأ IP الحقيقي
 app.use(cors());
 app.use(express.json());
 
@@ -24,6 +26,7 @@ app.use("/api/inventory", requireAuth(), inventoryRouter);
 app.use("/api/reports", requireAuth(["OWNER", "ACCOUNTANT"]), reportsRouter);
 app.use("/api/import", requireAuth(["OWNER"]), importRouter);
 app.use("/api/purchasing", requireAuth(["OWNER", "ACCOUNTANT"]), purchasingRouter);
+app.use("/api/reminders", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), remindersRouter);
 app.use("/api/users", requireAuth(["OWNER"]), usersRouter);
 app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 

@@ -33,3 +33,13 @@ financeRouter.get("/debtors", async (_q, res) => {
   }
   res.json(out.sort((a, b) => b.balance - a.balance));
 });
+
+// سند قبض للطباعة
+financeRouter.get("/payments/:id", async (req, res) => {
+  const p = await prisma.payment.findUnique({ where: { id: Number(req.params.id) }, include: { customer: true, invoice: true } });
+  if (!p) return res.status(404).json({ error: "غير موجود" });
+  // الرصيد بعد هذه الدفعة = الحالي + الدفعات اللاحقة
+  const later = await prisma.payment.aggregate({ where: { customerId: p.customerId, OR: [{ paidAt: { gt: p.paidAt } }, { paidAt: p.paidAt, id: { gt: p.id } }] }, _sum: { amount: true } });
+  const balanceAfter = (await customerBalance(p.customerId)) + Number(later._sum.amount ?? 0);
+  res.json({ payment: p, balanceAfter, shop: { name: process.env.SHOP_NAME ?? "الخطيب كار", taxNumber: process.env.SHOP_TAX_NUMBER ?? "" } });
+});

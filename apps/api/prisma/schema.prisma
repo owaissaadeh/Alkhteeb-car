@@ -70,6 +70,9 @@ model Vehicle {
   year       Int?
   color      String?
   km         Int?
+  nextServiceDate DateTime? // موعد الصيانة الدورية القادمة
+  nextServiceKm   Int?
+  nextServiceNote String?
   workOrders WorkOrder[]
 }
 

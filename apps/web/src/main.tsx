@@ -13,6 +13,7 @@ import WorkOrder from "./pages/WorkOrder";
 import Expenses from "./pages/Expenses";
 import Purchasing from "./pages/Purchasing";
 import Users from "./pages/Users";
+import Receipt from "./pages/Receipt";
 
 function Shell() {
   if (!localStorage.getItem("token")) return <Navigate to="/login" />;
@@ -39,6 +40,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/customers/:id" element={<CustomerFile />} />
         <Route path="/work-orders/new" element={<NewWorkOrder />} />
         <Route path="/work-orders/:id" element={<WorkOrder />} />
+        <Route path="/receipts/:id" element={<Receipt />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/purchasing" element={<Purchasing />} />
         <Route path="/users" element={<Users />} />

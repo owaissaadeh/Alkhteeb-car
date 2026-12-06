@@ -7,6 +7,7 @@ export default function NewWorkOrder() {
   const nav = useNavigate();
   const [cust, setCust] = useState<any[]>([]); const [q, setQ] = useState("");
   const [vehicleId, setVehicleId] = useState(""); const [techs, setTechs] = useState<any[]>([]); const [parts, setParts] = useState<any[]>([]);
+  const [months, setMonths] = useState(""); const [nextKm, setNextKm] = useState(""); const [nextNote, setNextNote] = useState("");
   const [complaint, setComplaint] = useState(""); const [kmIn, setKm] = useState("");
   const [labor, setLabor] = useState<Labor[]>([{ description: "", technicianId: "", price: "", cost: "0" }]);
   const [used, setUsed] = useState<PartLine[]>([]); const [err, setErr] = useState("");
@@ -18,6 +19,7 @@ export default function NewWorkOrder() {
     try {
       const wo = await api("/work-orders", { body: {
         vehicleId: Number(vehicleId), complaint, kmIn: kmIn ? Number(kmIn) : undefined,
+        nextServiceInMonths: months ? Number(months) : undefined, nextServiceKm: nextKm ? Number(nextKm) : undefined, nextServiceNote: nextNote || undefined,
         labor: labor.filter((l) => l.description).map((l) => ({ description: l.description, technicianId: l.technicianId ? Number(l.technicianId) : undefined, price: Number(l.price || 0), cost: Number(l.cost || 0) })),
         parts: used.filter((p) => p.partId).map((p) => ({ partId: Number(p.partId), qty: Number(p.qty || 1) })),
       } });
@@ -48,6 +50,10 @@ export default function NewWorkOrder() {
         </div>)}
         <button type="button" className="btn g" onClick={() => setUsed([...used, { partId: "", qty: "1" }])}>+ قطعة</button>
       </div>
+      <div className="card"><h3>موعد الصيانة الدورية القادمة (للتذكير)</h3><div className="row">
+        <div><label>بعد كم شهر</label><input type="number" min={1} max={36} value={months} onChange={(e) => setMonths(e.target.value)} /></div>
+        <div><label>أو عند عداد (كم)</label><input type="number" value={nextKm} onChange={(e) => setNextKm(e.target.value)} /></div>
+        <div><label>نوع الصيانة</label><input placeholder="تغيير زيت" value={nextNote} onChange={(e) => setNextNote(e.target.value)} /></div></div></div>
       {err && <div className="err">{err}</div>}<button>حفظ أمر العمل</button>
     </form></>);
 }

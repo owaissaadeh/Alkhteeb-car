@@ -34,3 +34,6 @@ button:hover,.btn:hover{background:var(--green-d)}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px}.brand{width:100%}}
 .printonly{display:none}
 @media print{.side,.noprint,button{display:none!important}.layout{display:block}.printonly{display:block}body{background:#fff}.main{padding:0}}
+.receipt{max-width:720px;margin:0 auto;border:2px solid var(--ink)}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--green);padding-bottom:10px;margin-bottom:10px}
+.receipt th{width:34%}.sign{display:flex;justify-content:space-between;margin-top:36px}

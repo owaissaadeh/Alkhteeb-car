@@ -11,6 +11,9 @@ const woSchema = z.object({
   complaint: z.string().optional(),
   diagnosis: z.string().optional(),
   kmIn: z.number().int().optional(),
+  nextServiceInMonths: z.number().int().min(1).max(36).optional(),
+  nextServiceKm: z.number().int().optional(),
+  nextServiceNote: z.string().optional(),
   // الإجراءات: ماذا تم + الفني الذي قام به
   labor: z.array(z.object({
     description: z.string().min(1),
@@ -63,7 +66,12 @@ workOrdersRouter.post("/", async (req, res) => {
           data: { workOrderId: created.id, partId: part.id, qty: l.qty, unitCost: part.costPrice, unitPrice: l.unitPrice ?? part.salePrice },
         });
       }
-      if (b.data.kmIn) await tx.vehicle.update({ where: { id: b.data.vehicleId }, data: { km: b.data.kmIn } });
+      const veh: any = {};
+      if (b.data.kmIn) veh.km = b.data.kmIn;
+      if (b.data.nextServiceInMonths) { const d = new Date(); d.setMonth(d.getMonth() + b.data.nextServiceInMonths); veh.nextServiceDate = d; }
+      if (b.data.nextServiceKm) veh.nextServiceKm = b.data.nextServiceKm;
+      if (b.data.nextServiceNote) veh.nextServiceNote = b.data.nextServiceNote;
+      if (Object.keys(veh).length) await tx.vehicle.update({ where: { id: b.data.vehicleId }, data: veh });
       return created;
     });
     res.status(201).json(wo);
