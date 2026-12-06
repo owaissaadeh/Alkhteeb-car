@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
+const email = process.env.OWNER_EMAIL ?? "owner@alkhteeb.local", pw = process.env.OWNER_PASSWORD ?? "ChangeMe123";
 await prisma.user.upsert({
-  where: { email: "owner@alkhteeb.local" },
+  where: { email },
   update: {},
-  create: { name: "المالك", email: "owner@alkhteeb.local", password: await bcrypt.hash("ChangeMe123", 10), role: "OWNER" },
+  create: { name: "المالك", email, password: await bcrypt.hash(pw, 10), role: "OWNER" },
 });
-console.log("seeded owner@alkhteeb.local / ChangeMe123 (غيّر كلمة المرور)");
+console.log(`seeded owner ${email}${process.env.OWNER_PASSWORD ? "" : " / ChangeMe123 (غيّر كلمة المرور)"}`);
 await prisma.$disconnect();

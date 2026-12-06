@@ -1,4 +1,6 @@
 import express from "express";
+import path from "node:path";
+import fs from "node:fs";
 import cors from "cors";
 import { authRouter, requireAuth } from "./auth.js";
 import { customersRouter } from "./customers.js";
@@ -52,6 +54,13 @@ app.use("/api/profitability", requireAuth(["OWNER", "ACCOUNTANT"]), profitabilit
 app.use("/api/owner", requireAuth(["OWNER"]), ownerRouter);
 app.use("/api/users", requireAuth(["OWNER"]), usersRouter);
 app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
+
+// خدمة الواجهة المبنية من نفس العملية (نشر بخدمة واحدة)
+const dist = path.resolve(process.cwd(), process.env.WEB_DIST ?? "../web/dist");
+if (fs.existsSync(path.join(dist, "index.html"))) {
+  app.use(express.static(dist));
+  app.get(/^\/(?!api\/).*/, (_q, res) => res.sendFile(path.join(dist, "index.html")));
+}
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`API on :${port}`));

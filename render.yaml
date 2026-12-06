@@ -1,0 +1,19 @@
+# Render Blueprint: خدمة ويب واحدة + قاعدة Postgres مُدارة
+services:
+  - type: web
+    name: alkhteeb-car
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: alkhteeb-db, property: connectionString }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+databases:
+  - name: alkhteeb-db
+    plan: basic-256mb
