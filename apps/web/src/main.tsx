@@ -1,6 +1,14 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Routes, Route } from "react-router-dom";
+import { PREVIEW } from "./api";
+
+// وضع المعاينة: تخزين محلي في الذاكرة إن مُنع، ودخول تلقائي كمالك، وتنقّل في الذاكرة (لا مسارات في العنوان)
+if (PREVIEW) {
+  try { localStorage.setItem("t", "1"); localStorage.removeItem("t"); } catch { const m = new Map<string, string>(); Object.defineProperty(window, "localStorage", { value: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k) } }); }
+  localStorage.setItem("token", "preview"); localStorage.setItem("user", JSON.stringify({ name: "المالك", role: "OWNER" }));
+}
+const Router: any = PREVIEW ? MemoryRouter : BrowserRouter;
 import Shell from "./ui/Shell";
 import Agenda from "./pages/Agenda";
 import Reception from "./pages/Reception";
@@ -27,7 +35,9 @@ import Accounting from "./pages/Accounting";
 import Statement from "./pages/Statement";
 
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter>
+  <>
+  {PREVIEW && <div style={{ position: "fixed", bottom: 8, left: 8, zIndex: 99, background: "#111", color: "#fff", padding: "4px 10px", borderRadius: 999, fontSize: 12, opacity: .85 }}>نسخة معاينة — بدون بيانات</div>}
+  <Router>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<Shell />}>
@@ -54,5 +64,6 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/import" element={<Import />} />
       </Route>
     </Routes>
-  </BrowserRouter>
+  </Router>
+  </>
 );
