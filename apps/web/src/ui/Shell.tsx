@@ -50,6 +50,8 @@ function GlobalSearch() {
 export default function Shell() {
   const loc = useLocation(); const nav = useNavigate();
   const [collapsed, setCollapsed] = useState(localStorage.getItem("collapsed") === "1");
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => { setDrawer(false); }, [loc.pathname]);
   if (!localStorage.getItem("token")) return <Navigate to="/login" />;
   const u = me(); const role = u?.role ?? "";
   if (loc.pathname === "/" && !["OWNER", "ACCOUNTANT"].includes(role)) return <Navigate to="/agenda" replace />;
@@ -57,7 +59,8 @@ export default function Shell() {
   const title = TITLES[loc.pathname] ?? (loc.pathname.endsWith("/statement") ? "كشف حساب" : loc.pathname.startsWith("/customers/") ? "ملف العميل" : loc.pathname.startsWith("/work-orders/") ? "أمر عمل" : loc.pathname.startsWith("/receipts/") ? "سند قبض" : "");
   const logout = () => { localStorage.removeItem("token"); localStorage.removeItem("user"); nav("/login"); };
   return (
-    <div className={"app" + (collapsed ? " collapsed" : "")}>
+    <div className={"app" + (collapsed ? " collapsed" : "") + (drawer ? " drawer" : "")}>
+      <div className="backdrop noprint" onClick={() => setDrawer(false)} />
       <aside className="side">
         <div className="logo"><div className="mk">خ</div><span>الخطيب <em>كار</em></span></div>
         <nav className="nav">
@@ -71,7 +74,7 @@ export default function Shell() {
       </aside>
       <div className="stage">
         <header className="topbar">
-          <button className="ic noprint" aria-label="طي القائمة" onClick={() => { localStorage.setItem("collapsed", collapsed ? "0" : "1"); setCollapsed(!collapsed); }}><Icon n="panel" /></button>
+          <button className="ic noprint" aria-label="طي القائمة" onClick={() => { if (window.matchMedia("(max-width:760px)").matches) return setDrawer(!drawer); localStorage.setItem("collapsed", collapsed ? "0" : "1"); setCollapsed(!collapsed); }}><Icon n="panel" /></button>
           <GlobalSearch />
           <div className="tb-actions">
             <Link className="btn" to="/reception"><Icon n="plus" s={18} />استقبال سيارة</Link>
@@ -81,6 +84,12 @@ export default function Shell() {
         </header>
         <div className="page-h"><Icon n="home" s={18} /><h1>{title}</h1><div id="page-h-slot" className="sp" /></div>
         <main className="main"><Outlet /></main>
+        <nav className="tabbar noprint" aria-label="التنقل السريع">
+          {(["OWNER", "ACCOUNTANT"].includes(role) ? [{ to: "/", t: "الرئيسية", i: "home" }] : []).concat([{ to: "/agenda", t: "المواعيد", i: "calendar" }, { to: "/reception", t: "استقبال", i: "wrench" }, { to: "/customers", t: "العملاء", i: "users" }]).map((n) => (
+            <NavLink key={n.to} to={n.to} end><Icon n={n.i} /><span>{n.t}</span></NavLink>
+          ))}
+          <button onClick={() => setDrawer(true)}><Icon n="panel" /><span>المزيد</span></button>
+        </nav>
       </div>
     </div>
   );

@@ -58,7 +58,7 @@ app.use("/api/jofotara", requireAuth(["OWNER", "ACCOUNTANT"]), jofotaraRouter);
 // خدمة الواجهة المبنية من نفس العملية (نشر بخدمة واحدة)
 const dist = path.resolve(process.cwd(), process.env.WEB_DIST ?? "../web/dist");
 if (fs.existsSync(path.join(dist, "index.html"))) {
-  app.use(express.static(dist));
+  app.use(express.static(dist, { setHeaders: (res, f) => { if (f.endsWith("sw.js") || f.endsWith("index.html")) res.setHeader("Cache-Control", "no-cache"); } }));
   app.get(/^\/(?!api\/).*/, (_q, res) => res.sendFile(path.join(dist, "index.html")));
 }
 
