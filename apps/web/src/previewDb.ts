@@ -68,7 +68,7 @@ for (let i = 1; i <= 46; i++) {
 // ---- أوامر العمل والفواتير والدفعات
 export type Labor = { id: number; description: string; technicianId: number; hours: number; price: number; cost: number };
 export type WP = { id: number; partId: number; qty: number; unitPrice: number; unitCost: number };
-export type WO = { id: number; vehicleId: number; status: string; complaint: string; openedAt: string; closedAt: string | null; readyNotifiedAt: string | null; labor: Labor[]; parts: WP[]; invoiceId: number | null; token: string; rating?: number };
+export type WO = { id: number; vehicleId: number; status: string; complaint: string; openedAt: string; closedAt: string | null; readyNotifiedAt: string | null; labor: Labor[]; parts: WP[]; invoiceId: number | null; token: string; rating?: number; ratingComment?: string; ratedAt?: string; inspection?: any; inspectedAt?: string };
 export type Inv = { id: number; workOrderId: number; customerId: number; total: number; discount: number; tax: number; subtotal: number; issuedAt: string; loyaltyEarned: number; loyaltyRedeemed: number; fiscalStatus: string; fiscalUuid: null; fiscalQr: null; fiscalError: null };
 export type Pay = { id: number; customerId: number; invoiceId: number | null; amount: number; method: string; paidAt: string; note: string | null };
 export const workOrders: WO[] = []; export const invoices: Inv[] = []; export const payments: Pay[] = [];
@@ -162,3 +162,9 @@ export const woFull = (w: WO) => {
 };
 export const woTotals = (w: WO) => { const lt = w.labor.reduce((s, l) => s + l.price, 0), pt = w.parts.reduce((s, p) => s + p.qty * p.unitPrice, 0), cost = w.labor.reduce((s, l) => s + l.cost, 0) + w.parts.reduce((s, p) => s + p.qty * p.unitCost, 0); return { laborTotal: r3(lt), partsTotal: r3(pt), revenue: r3(lt + pt), cost: r3(cost), profit: r3(lt + pt - cost) }; };
 export const inRange = (iso: string, from: Date, to: Date) => { const t = new Date(iso).getTime(); return t >= from.getTime() && t <= to.getTime(); };
+
+// تقييمات واقعية لجزء من الأوامر المسلَّمة (بعد توليد كل شيء كي لا تتغير بقية البيانات)
+const COMMENTS = ["خدمة ممتازة وسرعة في الإنجاز", "أمانة وشغل نظيف", "سعر مناسب وفريق محترم", "تأخروا قليلاً لكن الشغل ممتاز", "أنصح فيهم", "تعامل راقٍ"];
+{ let k = 0; workOrders.filter((w) => w.status === "DELIVERED" && w.closedAt).forEach((w) => {
+  if ((w.id * 7919) % 100 < 38) { const x = (w.id * 31) % 100; w.rating = x < 62 ? 5 : x < 88 ? 4 : x < 96 ? 3 : 2; w.ratingComment = x < 40 ? COMMENTS[k++ % COMMENTS.length] : ""; w.ratedAt = w.closedAt!; }
+}); }

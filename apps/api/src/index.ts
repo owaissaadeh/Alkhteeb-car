@@ -24,15 +24,18 @@ import { stockCountRouter } from "./stockcount.js";
 import { profitabilityRouter, ownerRouter } from "./profitability.js";
 import { loyaltyRouter } from "./loyalty.js";
 import { campaignsRouter } from "./campaigns.js";
+import { inspectionRouter, publicTrackRouter } from "./track.js";
 
 const app = express();
 app.set("trust proxy", 1); // خلف Nginx: ليُقرأ IP الحقيقي
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "200kb" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRouter);
+app.use("/api/public/track", publicTrackRouter);
 app.use("/api/customers", requireAuth(), customersRouter);
+app.use("/api/work-orders", requireAuth(), inspectionRouter);
 app.use("/api/work-orders", requireAuth(), workOrdersRouter);
 app.use("/api/finance", requireAuth(["OWNER", "ACCOUNTANT", "RECEPTION"]), financeRouter);
 app.use("/api/inventory", requireAuth(), inventoryRouter);

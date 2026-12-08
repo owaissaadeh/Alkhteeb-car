@@ -29,7 +29,8 @@ function overview(month: string) {
   const isNow = month === todayStr().slice(0, 7); const dom = new Date().getDate();
   const prevCmp = isNow ? series(prev.from, new Date(prev.from.getFullYear(), prev.from.getMonth(), dom, 23, 59, 59)) : p;
   const newCur = customers.filter((x) => inRange(x.createdAt, cur.from, cur.to)).length, newPrev = customers.filter((x) => inRange(x.createdAt, prev.from, prev.to)).length;
-  return { month, daysInMonth: c.sales.length, target: 12000, current: c, previous: p, growth: { sales: pct(c.total, prevCmp.total), ticket: pct(c.avgTicket, prevCmp.avgTicket), newCustomers: pct(newCur, newPrev), customersServed: pct(c.customersServed, prevCmp.customersServed) }, newCustomers: newCur, targetProgress: c.total / 12000 };
+  const rated = workOrders.filter((w) => w.rating && w.ratedAt && inRange(w.ratedAt, cur.from, cur.to));
+  return { rating: { avg: rated.length ? rated.reduce((s, w) => s + w.rating!, 0) / rated.length : null, count: rated.length }, month, daysInMonth: c.sales.length, target: 12000, current: c, previous: p, growth: { sales: pct(c.total, prevCmp.total), ticket: pct(c.avgTicket, prevCmp.avgTicket), newCustomers: pct(newCur, newPrev), customersServed: pct(c.customersServed, prevCmp.customersServed) }, newCustomers: newCur, targetProgress: c.total / 12000 };
 }
 function dashboard(from: Date, to: Date) {
   const inv = invoices.filter((i) => inRange(i.issuedAt, from, to)); let partsCost = 0, laborCost = 0; const byTech: Record<string, { jobs: number; revenue: number }> = {}, byPart: Record<string, { qty: number; revenue: number }> = {};
@@ -89,7 +90,17 @@ export function previewResponse(path: string, method = "GET", body?: any): unkno
     if ((m = p.match(/^\/work-orders\/(\d+)\/status$/))) { const w = workOrders.find((x) => x.id === +m![1])!; w.status = body.status; if (["DONE", "DELIVERED"].includes(body.status) && !w.closedAt) w.closedAt = new Date().toISOString(); if (body.status === "DONE") w.readyNotifiedAt = null; return { ok: true }; }
     if ((m = p.match(/^\/work-orders\/(\d+)\/ready-notified$/))) { workOrders.find((x) => x.id === +m![1])!.readyNotifiedAt = new Date().toISOString(); return { ok: true }; }
     if ((m = p.match(/^\/appointments\/(\d+)$/)) && method === "PATCH") { const a = appointments.find((x) => x.id === +m![1]); if (a) a.status = body.status; return a; }
+    if ((m = p.match(/^\/work-orders\/(\d+)\/inspection$/)) && method === "PUT") { const w = workOrders.find((x) => x.id === +m![1])!; w.inspection = body; w.inspectedAt = new Date().toISOString(); return { ok: true }; }
+    if ((m = p.match(/^\/public\/track\/([a-z0-9]+)\/rating$/))) { const w = workOrders.find((x) => x.token === m![1]); if (!w || w.rating || !["DONE", "DELIVERED"].includes(w.status)) throw new Error("لا يمكن التقييم (تم التقييم سابقاً أو السيارة غير جاهزة)"); w.rating = body.stars; w.ratingComment = body.comment ?? ""; w.ratedAt = new Date().toISOString(); return { ok: true }; }
     return forbidden();
+  }
+  if ((m = p.match(/^\/work-orders\/(\d+)\/inspection$/))) { const w = workOrders.find((x) => x.id === +m![1])!; return { inspection: w.inspection ?? null, inspectedAt: w.inspectedAt ?? null }; }
+  if ((m = p.match(/^\/work-orders\/(\d+)\/track-link$/))) { const w = workOrders.find((x) => x.id === +m![1])!; return { token: w.token, path: `/track/${w.token}` }; }
+  if ((m = p.match(/^\/public\/track\/([a-z0-9]+)$/))) {
+    const w = workOrders.find((x) => x.token === m![1]); if (!w) throw new Error("الرابط غير صالح");
+    const f = woFull(w); const insp = w.inspection;
+    return { shop: "الخطيب كار", orderNo: w.id, status: w.status, openedAt: w.openedAt, closedAt: w.closedAt, customer: f.vehicle.customer.name.split(" ")[0], car: `${f.vehicle.make} ${f.vehicle.model}`, plate: f.vehicle.plate, work: w.labor.map((l) => l.description),
+      inspection: insp ? { items: insp.items, fuel: insp.fuel ?? null, notes: insp.notes ?? "" } : null, rating: w.rating ?? null, ratingComment: w.ratingComment ?? null, canRate: !w.rating && ["DONE", "DELIVERED"].includes(w.status) };
   }
   if (p === "/reports/overview") return overview(Q.get("month")!);
   if (p === "/reports/dashboard") return dashboard(new Date(Q.get("from") + "T00:00:00"), new Date(Q.get("to") + "T23:59:59"));

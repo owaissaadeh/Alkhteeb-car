@@ -109,7 +109,9 @@ reportsRouter.get("/overview", async (req, res) => {
     getSetting("monthlyTarget"),
   ]);
   const pct = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
+  const rt = await prisma.workOrder.aggregate({ where: { rating: { not: null }, ratedAt: { gte: cur.from, lt: cur.to } }, _avg: { rating: true }, _count: { rating: true } });
   res.json({
+    rating: { avg: rt._avg.rating ?? null, count: rt._count.rating },
     month: `${y}-${String(m).padStart(2, "0")}`, daysInMonth: daysIn(cur), target: Number(target),
     current: c, previous: p,
     growth: { sales: pct(c.total, p.total), ticket: pct(c.avgTicket, p.avgTicket), newCustomers: pct(newCur, newPrev), customersServed: pct(c.customersServed, p.customersServed) },

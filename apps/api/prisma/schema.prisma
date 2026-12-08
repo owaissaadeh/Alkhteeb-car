@@ -95,6 +95,12 @@ model WorkOrder {
   openedAt   DateTime        @default(now())
   closedAt   DateTime?
   readyNotifiedAt DateTime? // متى أُبلغ العميل أن سيارته جاهزة
+  trackToken String?         @unique // رمز عشوائي لرابط المتابعة العام (غير قابل للتخمين)
+  inspection Json?           // فحص الاستلام: بنود بحالات + وقود + توقيع العميل
+  inspectedAt DateTime?
+  rating     Int?            // تقييم العميل 1..5 (مرة واحدة)
+  ratingComment String?
+  ratedAt    DateTime?
   labor      WorkOrderLabor[]
   parts      WorkOrderPart[]
   invoice    Invoice?

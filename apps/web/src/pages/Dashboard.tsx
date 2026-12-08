@@ -101,6 +101,7 @@ export default function Dashboard() {
           {!(dm?.technicians ?? []).length && <div className="empty">لا بيانات</div>}</div>
         <div className="card s4"><h3><span className="pulse" />الورشة الآن <Link to="/board" style={{ fontSize: 12, marginInlineStart: 8 }}>لوحة الورشة ←</Link></h3>
           <div className="live">{["جديدة", "قيد العمل", "جاهزة", "مسلّمة"].map((l) => <div key={l}><b><CountUp value={live[l] ?? 0} /></b><small>{l}</small></div>)}</div>
+          {ov.rating?.count > 0 && <div className="bar" style={{ margin: "12px 0 0", justifyContent: "space-between" }}><span><Icon n="star" s={16} /> رضا العملاء</span><b>{ov.rating.avg.toFixed(1)} <span style={{ color: "#f5b301" }}>★</span> <small style={{ color: "var(--muted)", fontWeight: 500 }}>({ov.rating.count} تقييم)</small></b></div>}
           <div className="bar" style={{ margin: "14px 0 6px" }}><Icon n="clock" s={17} /><b>الموعد القادم</b></div>
           {next ? <div><b style={{ fontSize: 20 }}>{String(new Date(next.startsAt).getHours()).padStart(2, "0")}:{String(new Date(next.startsAt).getMinutes()).padStart(2, "0")}</b> · {next.title}<div style={{ color: "var(--muted)", fontSize: 13 }}>{next.customer?.name ?? "—"} {next.vehicle && `· ${next.vehicle.plate}`}</div></div> : <div style={{ color: "var(--muted)" }}>لا مواعيد قادمة</div>}</div>
 

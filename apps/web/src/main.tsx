@@ -24,6 +24,7 @@ import Parts from "./pages/Parts";
 import Attendance from "./pages/Attendance";
 import StockCount from "./pages/StockCount";
 import Profitability from "./pages/Profitability";
+import Track from "./pages/Track";
 import Board from "./pages/Board";
 import Campaigns from "./pages/Campaigns";
 import Settings from "./pages/Settings";
@@ -42,6 +43,7 @@ createRoot(document.getElementById("root")!).render(
   <Router>
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/track/:token" element={<Track />} />
       <Route element={<Shell />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/customers" element={<Customers />} />

@@ -28,13 +28,16 @@ const woSchema = z.object({
   parts: z.array(z.object({ partId: z.number().int(), qty: z.number().int().positive(), unitPrice: z.number().min(0).optional() })).default([]),
 });
 
+// القوائم لا تحمل بيانات الفحص الثقيلة؛ تُجلب من /:id/inspection عند الحاجة
+const stripInsp = (w: any) => ({ ...w, inspection: w.inspection ? { done: true } : null });
 const include = { vehicle: { include: { customer: true } }, labor: { include: { technician: true } }, parts: { include: { part: true } }, invoice: true };
 
 workOrdersRouter.get("/", async (req, res) => {
   const where: any = {};
   if (req.query.status) where.status = String(req.query.status);
   if (req.query.vehicleId) where.vehicleId = Number(req.query.vehicleId);
-  res.json(await prisma.workOrder.findMany({ where, include, orderBy: { openedAt: "desc" }, take: 200 }));
+  const list = await prisma.workOrder.findMany({ where, include, orderBy: { openedAt: "desc" }, take: 200 });
+  res.json(list.map(stripInsp)); // بدون التوقيع/الصور الثقيلة في القوائم
 });
 
 // سيارات جاهزة لم يُبلَّغ أصحابها بعد
@@ -60,7 +63,7 @@ workOrdersRouter.get("/:id", async (req, res) => {
   const cost = wo.labor.reduce((s, l) => s + num(l.cost), 0) + wo.parts.reduce((s, p) => s + p.qty * num(p.unitCost), 0);
   const T = await templates(); const c = wo.vehicle.customer; const bal = await customerBalance(c.id);
   const readyText = fill(T.ready, { name: c.name, shop: T.shop, car: `${wo.vehicle.make} ${wo.vehicle.model}`, plate: wo.vehicle.plate, balanceLine: bal > 0.0005 ? `\nالمبلغ المتبقي: ${money(bal)} دينار.` : "" });
-  res.json({ ...wo, customerBalance: bal, loyaltyPoints: c.loyaltyPoints, readyLink: wo.status === "DONE" && validPhone(c.phone) ? link(c.phone, readyText) : null, totals: { laborTotal, partsTotal, revenue: laborTotal + partsTotal, cost, profit: laborTotal + partsTotal - cost } });
+  res.json({ ...stripInsp(wo), customerBalance: bal, loyaltyPoints: c.loyaltyPoints, readyLink: wo.status === "DONE" && validPhone(c.phone) ? link(c.phone, readyText) : null, totals: { laborTotal, partsTotal, revenue: laborTotal + partsTotal, cost, profit: laborTotal + partsTotal - cost } });
 });
 
 // إنشاء أمر عمل كامل بمعاملة واحدة، مع خصم المخزون
