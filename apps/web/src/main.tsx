@@ -8,6 +8,7 @@ if (PREVIEW) {
   try { localStorage.setItem("t", "1"); localStorage.removeItem("t"); } catch { const m = new Map<string, string>(); Object.defineProperty(window, "localStorage", { value: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k) } }); }
   localStorage.setItem("token", "preview"); localStorage.setItem("user", JSON.stringify({ name: "المالك", role: "OWNER" }));
 }
+try { const t = localStorage.getItem("theme") ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.dataset.theme = t; } catch {}
 const Router: any = PREVIEW ? MemoryRouter : BrowserRouter;
 import Shell from "./ui/Shell";
 import Agenda from "./pages/Agenda";
@@ -23,6 +24,7 @@ import Parts from "./pages/Parts";
 import Attendance from "./pages/Attendance";
 import StockCount from "./pages/StockCount";
 import Profitability from "./pages/Profitability";
+import Board from "./pages/Board";
 import Campaigns from "./pages/Campaigns";
 import Settings from "./pages/Settings";
 import Import from "./pages/Import";
@@ -36,7 +38,7 @@ import Statement from "./pages/Statement";
 
 createRoot(document.getElementById("root")!).render(
   <>
-  {PREVIEW && <div style={{ position: "fixed", bottom: 8, left: 8, zIndex: 99, background: "#111", color: "#fff", padding: "4px 10px", borderRadius: 999, fontSize: 12, opacity: .85 }}>نسخة معاينة — بدون بيانات</div>}
+  {PREVIEW && <div className="pvbadge" style={{ position: "fixed", bottom: 8, left: 8, zIndex: 99, background: "#111", color: "#fff", padding: "4px 10px", borderRadius: 999, fontSize: 12, opacity: .85 }}>نسخة معاينة — بيانات تجريبية</div>}
   <Router>
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -59,6 +61,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/attendance" element={<Attendance />} />
         <Route path="/stock-count" element={<StockCount />} />
         <Route path="/profitability" element={<Profitability />} />
+        <Route path="/board" element={<Board />} />
         <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/import" element={<Import />} />
